@@ -40,7 +40,7 @@ Para um gestor de uma casa brasileira, ler os sete números ao mesmo tempo — e
 | Backend | Python 3.11, Flask |
 | Pipeline de dados | Pandas, Requests |
 | Visualização | Plotly (graph_objects, make_subplots) |
-| Comentário por IA | Anthropic Python SDK (Claude claude-sonnet-4-6) |
+| Comentário por IA | Anthropic Python SDK (Claude, modelo definido em `ANTHROPIC_MODEL`) |
 | Frontend | JavaScript puro, HTML/CSS (sem framework) |
 | Servidor | Gunicorn (produção), servidor de desenvolvimento do Flask (local) |
 | Ambiente | python-dotenv |
@@ -108,6 +108,23 @@ python app.py
 ```
 
 Abra [http://localhost:5000](http://localhost:5000). Use o botão **Refresh Data** no cabeçalho para rodar o pipeline completo em segundo plano; a página recarrega sozinha ao terminar.
+
+---
+
+## Variáveis de ambiente
+
+| Variável | Obrigatória | Para que serve |
+|---|---|---|
+| `FRED_API_KEY` | sim | Chave da API do FRED |
+| `ANTHROPIC_API_KEY` | para o comentário | Chave da API da Anthropic |
+| `APP_PASSWORD` | no Railway | Senha de acesso ao painel |
+| `SECRET_KEY` | com senha ou no Railway | Assina o cookie de sessão. Sem ela o app não sobe. Gere com `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `BLS_API_KEY` | não | Aumenta o limite de requisições do BLS |
+| `ANTHROPIC_MODEL` | não | Modelo do comentário (padrão `claude-sonnet-4-6`) |
+| `STALE_AFTER_DAYS` | não | Dias até a tela avisar que os dados estão desatualizados (padrão 80) |
+| `LOG_LEVEL` | não | Nível de log (padrão `INFO`) |
+
+A rota `/health` não exige login e pode ser usada como health check no Railway.
 
 ---
 

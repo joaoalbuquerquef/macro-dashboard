@@ -1,12 +1,29 @@
 import os
 import sys
 import json
+import logging
 import subprocess
 import threading
 from datetime import datetime, timedelta
 import anthropic
 import pandas as pd
+from dotenv import load_dotenv
 from flask import Flask, render_template, jsonify
+
+load_dotenv()
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    stream=sys.stdout,
+)
+logger = logging.getLogger("macro_dashboard")
+
+# Modelo do comentário: troque pela variável de ambiente, sem mexer no código.
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+
+# Dados mensais saem com 1 a 2 meses de defasagem; acima disto, a tela avisa.
+STALE_AFTER_DAYS = int(os.getenv("STALE_AFTER_DAYS", "80"))
 
 from auth import init_auth
 
@@ -36,6 +53,41 @@ def _mes_ano(ts) -> str:
     """Ex.: 'setembro de 2026'."""
     ts = pd.Timestamp(ts)
     return f"{_MESES[ts.month - 1]} de {ts.year}"
+
+
+# Coluna de referência de cada fonte, para saber até quando vai cada uma.
+_SOURCE_COLUMNS = [
+    ("FRED", "Federal Reserve Bank of St. Louis", "FEDFUNDS"),
+    ("BLS",  "Bureau of Labor Statistics",        "payrolls_total"),
+    ("BCB",  "Banco Central do Brasil",           "selic"),
+]
+
+
+def _freshness(df: pd.DataFrame, today: datetime | None = None) -> dict:
+    """Última data com dado por fonte, data da coleta e alerta de defasagem."""
+    today = pd.Timestamp(today or datetime.now()).normalize()
+    sources = []
+    for name, full_name, col in _SOURCE_COLUMNS:
+        s = df.dropna(subset=[col])["date"] if col in df.columns else pd.Series(dtype="datetime64[ns]")
+        if s.empty:
+            sources.append({"name": name, "full_name": full_name, "until": "sem dados", "stale": True})
+            continue
+        last = pd.Timestamp(s.max())
+        age_days = (today - last).days
+        sources.append({
+            "name": name,
+            "full_name": full_name,
+            "until": f"{_MESES_ABREV[last.month - 1]}/{last.year}",
+            "stale": age_days > STALE_AFTER_DAYS,
+        })
+
+    collected_at = None
+    master_path = os.path.join("data", "master.csv")
+    if os.path.exists(master_path):
+        collected_at = datetime.fromtimestamp(os.path.getmtime(master_path)).strftime("%d/%m/%Y %H:%M")
+
+    stale = [s["name"] for s in sources if s["stale"]]
+    return {"sources": sources, "collected_at": collected_at, "stale": stale}
 
 # Ensure the data directory exists (Railway containers start with a clean filesystem)
 os.makedirs("data", exist_ok=True)
@@ -129,9 +181,25 @@ _refresh_job: dict = {
 
 
 def _run_pipeline() -> None:
-    """Runs in a background daemon thread; updates _refresh_job as it goes."""
+    """Runs in a background daemon thread; never leaves the job stuck in 'running'."""
+    try:
+        _run_pipeline_steps()
+    except Exception:
+        logger.exception("Erro inesperado no refresh")
+        with _refresh_lock:
+            _refresh_job.update({
+                "status":      "error",
+                "step":        "Falha inesperada",
+                "finished_at": datetime.now(),
+                "error":       "Não foi possível atualizar os dados. Os detalhes estão nos logs do servidor.",
+            })
+
+
+def _run_pipeline_steps() -> None:
+    """Updates _refresh_job as each step runs."""
     global _commentary_cache
 
+    logger.info("Refresh iniciado")
     for script, label, optional in _PIPELINE_STEPS:
         with _refresh_lock:
             _refresh_job["step"] = label
@@ -141,19 +209,25 @@ def _run_pipeline() -> None:
             capture_output=True,
             text=True,
         )
+        if result.stdout.strip():
+            logger.debug("%s stdout:\n%s", script, result.stdout.strip())
 
         if result.returncode != 0:
+            detail = result.stderr.strip() or result.stdout.strip()
             if optional:
                 # Non-zero exit from an optional step is tolerated — log and continue.
-                print(f"[refresh] Optional step {script} exited {result.returncode}: "
-                      f"{result.stderr.strip() or result.stdout.strip()}", flush=True)
+                logger.warning("Etapa opcional %s saiu com código %s:\n%s",
+                               script, result.returncode, detail)
                 continue
+            # O detalhe vai só para o log; o navegador recebe uma mensagem genérica.
+            logger.error("Refresh falhou em %s (código %s):\n%s",
+                         script, result.returncode, detail)
             with _refresh_lock:
                 _refresh_job.update({
                     "status":      "error",
-                    "step":        f"Falhou em {script}",
+                    "step":        label.rstrip("…").replace("Buscando", "Falha ao buscar"),
                     "finished_at": datetime.now(),
-                    "error":       result.stderr.strip() or result.stdout.strip(),
+                    "error":       "Não foi possível atualizar os dados. Os detalhes estão nos logs do servidor.",
                 })
             return
 
@@ -161,6 +235,7 @@ def _run_pipeline() -> None:
     _commentary_cache = {"text": None, "generated_at": None}
 
     df = load_master()
+    logger.info("Refresh concluído; dados até %s", df["date"].max().date())
     with _refresh_lock:
         _refresh_job.update({
             "status":       "done",
@@ -274,7 +349,20 @@ def index():
         charts=charts,
         stats=_get_stats(df),
         last_updated=_mes_ano(df["date"].max()),
+        freshness=_freshness(df),
+        ai_model=ANTHROPIC_MODEL,
     )
+
+
+@app.route("/health")
+def health():
+    """Health check para o Railway: não exige login e não expõe detalhes internos."""
+    try:
+        df = load_master()
+        return jsonify({"status": "ok", "data_until": df["date"].max().strftime("%Y-%m-%d")}), 200
+    except Exception:
+        logger.exception("Health check falhou ao ler o master.csv")
+        return jsonify({"status": "error"}), 503
 
 
 @app.route("/api/data")
@@ -322,7 +410,8 @@ def api_commentary():
     global _commentary_cache
 
     if not os.getenv("ANTHROPIC_API_KEY"):
-        return jsonify({"error": "A chave ANTHROPIC_API_KEY não está configurada"}), 503
+        logger.error("ANTHROPIC_API_KEY não configurada; comentário indisponível")
+        return jsonify({"error": "O comentário está indisponível no momento."}), 503
 
     now = datetime.now()
     cached_at = _commentary_cache["generated_at"]
@@ -331,13 +420,14 @@ def api_commentary():
             "commentary":   _commentary_cache["text"],
             "generated_at": cached_at.isoformat(),
             "cached":       True,
+            "model":        _commentary_cache.get("model", ANTHROPIC_MODEL),
         })
 
     df = load_master()
     try:
         client = anthropic.Anthropic()
         message = client.messages.create(
-            model="claude-sonnet-4-6",
+            model=ANTHROPIC_MODEL,
             max_tokens=800,
             system=[{
                 "type": "text",
@@ -347,14 +437,18 @@ def api_commentary():
             messages=[{"role": "user", "content": _build_data_block(df)}],
         )
         text = message.content[0].text.strip()
-    except anthropic.APIError as exc:
-        return jsonify({"error": str(exc)}), 502
+    except anthropic.APIError:
+        # O erro completo fica no log; o usuário vê só uma mensagem genérica.
+        logger.exception("Falha na chamada à API da Anthropic (modelo %s)", ANTHROPIC_MODEL)
+        return jsonify({"error": "Não foi possível gerar o comentário agora. Tente de novo em alguns minutos."}), 502
 
-    _commentary_cache = {"text": text, "generated_at": now}
+    logger.info("Comentário gerado (modelo %s, %d caracteres)", ANTHROPIC_MODEL, len(text))
+    _commentary_cache = {"text": text, "generated_at": now, "model": ANTHROPIC_MODEL}
     return jsonify({
         "commentary":   text,
         "generated_at": now.isoformat(),
         "cached":       False,
+        "model":        ANTHROPIC_MODEL,
     })
 
 
