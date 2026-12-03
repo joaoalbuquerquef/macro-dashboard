@@ -144,9 +144,12 @@ Builds the dashboard as a single `.html` file with the same cards, data-freshnes
 python -m pipeline                      # refresh data/master.csv (optional)
 python -m services.report               # writes data/painel_macro.html
 python -m services.report --out report.html --cdn
+python -m services.report --comentario  # + AI commentary, needs ANTHROPIC_API_KEY
 ```
 
 By default Plotly.js is embedded in the file (about 5 MB), so it works on networks that block CDNs. With `--cdn` the file is under 1 MB but needs internet to draw the charts. From code: `services.report.write_html(df, path)`.
+
+The AI commentary is off by default. With `--comentario` the report makes one Claude call when the file is built (about 600 input tokens and up to 800 output tokens, around US$0.01) and embeds the text with the AI disclaimer. If the key is missing or the call fails, the file is written without it.
 
 ---
 

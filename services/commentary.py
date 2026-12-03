@@ -59,8 +59,32 @@ def generate(df: pd.DataFrame, client=None) -> str:
         logger.exception("Claude call failed (provider %s, model %s)", PROVIDER, MODEL)
         raise CommentaryFailed() from exc
     text = message.content[0].text.strip()
-    logger.info("Commentary generated (provider %s, model %s, %d chars)", PROVIDER, MODEL, len(text))
+    usage = getattr(message, "usage", None)
+    logger.info("Commentary generated (provider %s, model %s, %d chars, tokens in/out: %s/%s)",
+                PROVIDER, MODEL, len(text), getattr(usage, "input_tokens", "?"),
+                getattr(usage, "output_tokens", "?"))
     return text
+
+
+def render_html(text: str) -> str:
+    """Commentary text -> HTML sections (same markup as renderCommentary in dashboard.js).
+
+    The model output is untrusted, so everything is escaped before the bold titles are restored.
+    """
+    from html import escape
+    import re
+
+    with_bold = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escape(text.strip()))
+    parts = []
+    for section in re.split(r"\n\n+", with_bold):
+        section = section.strip()
+        m = re.match(r"^<strong>(.+?)</strong>\s*\n?([\s\S]*)", section)
+        if m:
+            body = m.group(2).strip().replace("\n", " ")
+            parts.append(f'<div class="c-section"><span class="c-section-title">{m.group(1).strip()}</span>{body}</div>')
+        elif section:
+            parts.append(f'<div class="c-section">{section.replace(chr(10), " ")}</div>')
+    return "".join(parts)
 
 
 class CommentaryCache:

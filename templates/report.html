@@ -26,6 +26,23 @@
 
 <main>
   {% include "partials/panel.html" %}
+
+  {% if commentary %}
+  <div class="commentary-card">
+    <div class="commentary-header">
+      <div>
+        <div class="commentary-title">Comentário macro</div>
+        <div class="commentary-meta">Gerado por IA em {{ commentary.generated_at }}</div>
+      </div>
+    </div>
+    <div class="commentary-body">{{ commentary.html }}</div>
+    <div class="ai-disclaimer">
+      ⚠️ Texto gerado automaticamente por inteligência artificial (Claude, modelo {{ commentary.model }})
+      a partir dos dados acima, quando este arquivo foi gerado. Pode conter erros e não constitui
+      recomendação de investimento.
+    </div>
+  </div>
+  {% endif %}
 </main>
 
 <footer>

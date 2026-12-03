@@ -1,12 +1,14 @@
 """Standalone HTML report: the dashboard as a single file that opens in any browser.
 
 Same cards, data-freshness strip and interactive charts as the Flask page, without the server:
-no login, no refresh button, no AI commentary. Plotly.js and the CSS go inside the file by
+no login, no refresh button. The AI commentary is optional (`--comentario`): it is generated once,
+when the file is built, and goes inside it with the AI disclaimer. Plotly.js and the CSS go inside the file by
 default, so it also works on networks that block CDNs.
 
 Run locally from the repository root:
     python -m services.report                        # data/master.csv -> data/painel_macro.html
     python -m services.report --out /tmp/painel.html --cdn
+    python -m services.report --comentario           # + AI commentary (needs ANTHROPIC_API_KEY)
 """
 
 import argparse
@@ -17,6 +19,7 @@ from datetime import datetime
 
 import pandas as pd
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
 
 from services import charts
 from services.formatting import month_year
@@ -36,12 +39,14 @@ def _read(*parts: str) -> str:
 
 
 def build_html(df: pd.DataFrame, collected: datetime | None = None, embed_plotly: bool = True,
-               now: datetime | None = None) -> str:
+               now: datetime | None = None, commentary: dict | None = None) -> str:
     """Render the report for a master table.
 
     `collected` is when the data was collected (shown in the freshness strip); by default, the
     modification time of data/master.csv. With `embed_plotly=False` the file loads Plotly.js from
     the CDN (about 4.7 MB smaller, but needs internet to show the charts).
+    `commentary` is {"text", "model", "generated_at"} from `generate_commentary`; without it the
+    file has no commentary section.
     """
     now = now or datetime.now()
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
@@ -59,7 +64,31 @@ def build_html(df: pd.DataFrame, collected: datetime | None = None, embed_plotly
         charts_js=_read("js", "charts.js"),
         plotly_js=plotly_js,
         plotly_cdn=PLOTLY_CDN,
+        commentary=_commentary_context(commentary),
     )
+
+
+def _commentary_context(commentary: dict | None) -> dict | None:
+    if not commentary:
+        return None
+    from services.commentary import render_html
+    return {
+        "html": Markup(render_html(commentary["text"])),
+        "model": commentary.get("model", ""),
+        "generated_at": commentary["generated_at"].strftime("%d/%m/%Y %H:%M"),
+    }
+
+
+def generate_commentary(df: pd.DataFrame, client=None) -> dict | None:
+    """One call to Claude for the report. Returns None (and logs why) if it is not configured or
+    fails, so the report is still written without the commentary."""
+    from services import commentary
+    try:
+        text = commentary.generate(df, client=client)
+    except (commentary.CommentaryUnavailable, commentary.CommentaryFailed) as exc:
+        logger.warning("Report without AI commentary: %s", exc or type(exc).__name__)
+        return None
+    return {"text": text, "model": commentary.MODEL, "generated_at": datetime.now()}
 
 
 def write_html(df: pd.DataFrame, path: str, **kwargs) -> str:
@@ -83,9 +112,13 @@ def main(argv: list[str] | None = None) -> None:
                         help="output file (default: data/painel_macro.html)")
     parser.add_argument("--cdn", action="store_true",
                         help="load Plotly.js from the CDN instead of embedding it")
+    parser.add_argument("--comentario", action="store_true",
+                        help="include the AI commentary (one Claude call; needs ANTHROPIC_API_KEY)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
-    print(write_html(load_master(), args.out, embed_plotly=not args.cdn))
+    df = load_master()
+    commentary = generate_commentary(df) if args.comentario else None
+    print(write_html(df, args.out, embed_plotly=not args.cdn, commentary=commentary))
 
 
 if __name__ == "__main__":
