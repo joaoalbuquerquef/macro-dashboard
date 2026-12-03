@@ -96,6 +96,27 @@ def get_stats(df: pd.DataFrame) -> dict:
     pt_c, pt_p, pt_pd = _last_two("payrolls_total")
     pp_c, pp_p, pp_pd = _last_two("payrolls_private")
 
+    def _same_month_last_year(col):
+        """(curr, value 12 months earlier, its date): for series without seasonal adjustment."""
+        s = df.dropna(subset=[col])
+        if s.empty:
+            return None, None, None
+        last = s.iloc[-1]
+        target = pd.Timestamp(last["date"]) - pd.DateOffset(years=1)
+        earlier = s[s["date"] == target]
+        if earlier.empty:
+            return float(last[col]), None, None
+        return float(last[col]), float(earlier.iloc[0][col]), target
+
+    def _delta_yoy(curr, prev, prev_ts):
+        """Change against the same month a year earlier, labelled with month and year."""
+        d = _delta(curr, prev, prev_ts, good="down", unit="pp")
+        if prev_ts is not None:
+            d["label"] = d["label"].replace(
+                f"vs {MONTHS_SHORT[prev_ts.month - 1]}",
+                f"vs {MONTHS_SHORT[prev_ts.month - 1]}/{prev_ts.year % 100:02d}")
+        return d
+
     # Brazil stats — graceful fallback when BCB data is absent
     BCB_UNAVAILABLE = {"label": "Dados indisponíveis", "cls": "change-neutral"}
     has_selic    = "selic"    in df.columns and not df["selic"].isna().all()
@@ -117,6 +138,15 @@ def get_stats(df: pd.DataFrame) -> dict:
         ipca_val   = "Indisponível"
         ipca_delta = BCB_UNAVAILABLE
 
+    # PNAD Contínua: rolling quarter, not seasonally adjusted -> compare with a year earlier.
+    if "desemprego_br" in df.columns and not df["desemprego_br"].isna().all():
+        db_c, db_p, db_pd = _same_month_last_year("desemprego_br")
+        desemprego_br_val   = br_decimal(f"{db_c:.1f}%")
+        desemprego_br_delta = _delta_yoy(db_c, db_p, db_pd)
+    else:
+        desemprego_br_val   = "Indisponível"
+        desemprego_br_delta = BCB_UNAVAILABLE
+
     return {
         "fed_funds":              br_decimal(f"{ff_c:.2f}%")   if ff_c is not None else "N/D",
         "fed_funds_delta":        _delta(ff_c, ff_p, ff_pd, good="down", unit="pp"),
@@ -132,4 +162,6 @@ def get_stats(df: pd.DataFrame) -> dict:
         "selic_delta":            selic_delta,
         "ipca_yoy":               ipca_val,
         "ipca_yoy_delta":         ipca_delta,
+        "desemprego_br":          desemprego_br_val,
+        "desemprego_br_delta":    desemprego_br_delta,
     }

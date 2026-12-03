@@ -29,3 +29,21 @@ def test_report_embeds_plotly_and_writes_file(master_sample, tmp_path):
     assert "<script src=" not in html      # works offline: no external script
     assert len(html) > 1_000_000           # Plotly.js is inside the file
     assert not (tmp_path / "sub" / "painel.html.tmp").exists()
+
+
+def test_brazil_unemployment_card_compares_with_a_year_earlier(master_sample):
+    from services.stats import get_stats
+    stats = get_stats(master_sample)
+    last = master_sample.dropna(subset=["desemprego_br"]).iloc[-1]
+    assert stats["desemprego_br"] == f"{last['desemprego_br']:.1f}%".replace(".", ",")
+    # Not seasonally adjusted: the change is against the same month one year before (e.g. "vs set/25").
+    year_ago = last["date"] - __import__("pandas").DateOffset(years=1)
+    assert f"/{year_ago.year % 100:02d}" in stats["desemprego_br_delta"]["label"]
+    html = build_html(master_sample, embed_plotly=False)
+    assert "Desemprego (Brasil)" in html
+
+
+def test_brazil_unemployment_card_without_data(master_sample):
+    from services.stats import get_stats
+    stats = get_stats(master_sample.drop(columns=["desemprego_br"]))
+    assert stats["desemprego_br"] == "Indisponível"

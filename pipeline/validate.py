@@ -17,6 +17,7 @@ RANGES = {
     "cpi_yoy":        (-5, 25),
     "selic":          (0, 50),
     "ipca_yoy":       (-5, 50),
+    "desemprego_br":  (0, 40),
 }
 
 MIN_ROWS = 24
@@ -65,7 +66,7 @@ def validate_master(new: pd.DataFrame, previous: pd.DataFrame | None = None) -> 
             )
         if len(new) < 0.8 * len(previous):
             errors.append(f"row count dropped from {len(previous)} to {len(new)}")
-        for column in ("selic", "ipca_yoy"):
+        for column in ("selic", "ipca_yoy", "desemprego_br"):
             had = column in previous.columns and previous[column].notna().any()
             has = column in new.columns and new[column].notna().any()
             if had and not has:

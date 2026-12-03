@@ -165,7 +165,7 @@ They cover derived columns, validation, the indicator cards and the Lakehouse re
 
 When another team's pipelines already land the data in a Lakehouse, the dashboard does not need to call the APIs: `pipeline/sources/lakehouse.py` reads the series from there and the same `run_pipeline` builds, validates and saves the master as a Delta table (`DeltaStore`).
 
-1. Copy `fabric/lakehouse_sources.example.json` to `lakehouse_sources.json` and match paths and formats to what the pipelines land. Supported: raw API responses (`bcb_json`, `fred_json`, `bls_json`), a `delta` table or `csv`. Daily series become monthly by last value or mean (`monthly`).
+1. Copy `fabric/lakehouse_sources.example.json` to `lakehouse_sources.json` and match paths and formats to what the pipelines land. Supported: raw API responses (`bcb_json`, `fred_json`, `bls_json`), a `delta` table or `csv`. Daily series become monthly by last value or mean (`monthly`). A series marked `"optional": true` is skipped (with a log warning) until it reaches the Lakehouse.
 2. Upload the `pipeline/` folder and the JSON to the notebook Resources (or an Environment).
 3. Use `fabric/notebook_macro.py` as a Python (non-Spark) notebook, run right after the copy activities in the same pipeline.
 

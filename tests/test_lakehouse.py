@@ -17,7 +17,7 @@ def test_lakehouse_rebuilds_the_same_master(fake_lakehouse, master_sample):
     master = run_pipeline(store=store, sources=load_sources(str(config)))
 
     pd.testing.assert_series_equal(master["date"], master_sample["date"], check_names=False)
-    for col in US_COLUMNS + ["selic", "ipca_yoy", "cpi_yoy", "payrolls_mom"]:
+    for col in US_COLUMNS + ["selic", "ipca_yoy", "desemprego_br", "cpi_yoy", "payrolls_mom"]:
         assert master[col].tolist() == pytest.approx(master_sample[col].tolist(), nan_ok=True), col
 
     # Delta round trip
@@ -90,6 +90,15 @@ def test_bcb_missing_keeps_previous_brazil_data(fake_lakehouse, master_sample):
         f.unlink()
     master = run_pipeline(store=store, sources=load_sources(str(config)))
     assert master["selic"].notna().sum() == master_sample["selic"].notna().sum()
+
+
+def test_optional_series_not_delivered_yet_is_skipped(fake_lakehouse, master_sample):
+    base, config = fake_lakehouse
+    for f in (base / "Files" / "bronze" / "bcb" / "sgs_24369").glob("*.json"):
+        f.unlink()
+    master = run_pipeline(store=DeltaStore(tables_path=str(base / "Tables")), sources=load_sources(str(config)))
+    assert master["selic"].tolist() == pytest.approx(master_sample["selic"].tolist())
+    assert "desemprego_br" not in master.columns
 
 
 def test_bad_config_is_rejected(tmp_path):

@@ -49,6 +49,7 @@ class SeriesSpec:
     filter_column: str | None = None
     date_format: str | None = None  # e.g. "%d/%m/%Y"; None lets pandas infer
     label: str | None = None        # free text, e.g. the id of the item in the data request
+    optional: bool = False          # True: skip (with a warning) while the series is not in the Lakehouse yet
 
 
 @dataclass
@@ -62,7 +63,13 @@ class LakehouseSource:
     def fetch(self) -> pd.DataFrame:
         combined = None
         for spec in self.series:
-            df = read_series(spec, self.base_path, self.storage_options)
+            try:
+                df = read_series(spec, self.base_path, self.storage_options)
+            except FileNotFoundError:
+                if not spec.optional:
+                    raise
+                logger.warning("Lakehouse %s %s: not found, skipped (optional)", self.NAME, spec.column)
+                continue
             logger.info("Lakehouse %s %s: %d months%s", self.NAME, spec.column, len(df),
                         f" ({spec.label})" if spec.label else "")
             combined = df if combined is None else combined.merge(df, on="date", how="outer")
