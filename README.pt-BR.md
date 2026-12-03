@@ -98,16 +98,14 @@ cp .env.example .env
 #   BLS_API_KEY=sua_chave_bls   # opcional — o nível público funciona sem ela
 
 # 5. Baixe os dados e monte a base consolidada
-python explore_fred.py
-python explore_bls.py
-python explore_bcb.py           # opcional — o dashboard continua funcionando se o BCB estiver fora do ar
-python build_master.py
+python -m pipeline              # busca FRED, BLS e BCB, valida e grava data/master.csv
+                                # se o BCB falhar, os últimos dados do Brasil são mantidos
 
 # 6. Suba o servidor de desenvolvimento do Flask
 python app.py
 ```
 
-Abra [http://localhost:5000](http://localhost:5000). Use o botão **Refresh Data** no cabeçalho para rodar o pipeline completo em segundo plano; a página recarrega sozinha ao terminar.
+Abra [http://localhost:5000](http://localhost:5000). Use o botão **Atualizar dados** (só admins) no cabeçalho para rodar o pipeline completo em segundo plano; a página recarrega sozinha ao terminar.
 
 ---
 
@@ -117,14 +115,47 @@ Abra [http://localhost:5000](http://localhost:5000). Use o botão **Refresh Data
 |---|---|---|
 | `FRED_API_KEY` | sim | Chave da API do FRED |
 | `ANTHROPIC_API_KEY` | para o comentário | Chave da API da Anthropic |
-| `APP_PASSWORD` | no Railway | Senha de acesso ao painel |
-| `SECRET_KEY` | com senha ou no Railway | Assina o cookie de sessão. Sem ela o app não sobe. Gere com `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `APP_USERS` | no Railway | Usuários individuais (`usuario:papel:hash`, um por linha ou separados por `;`). Papéis: `admin` (pode atualizar os dados) e `viewer` (só consulta) |
+| `APP_PASSWORD` | não | Modo legado: senha única, vale como admin. Ignorada quando `APP_USERS` existe |
+| `SECRET_KEY` | com login ou no Railway | Assina o cookie de sessão. Sem ela o app não sobe. Gere com `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `BLS_API_KEY` | não | Aumenta o limite de requisições do BLS |
 | `ANTHROPIC_MODEL` | não | Modelo do comentário (padrão `claude-sonnet-4-6`) |
 | `STALE_AFTER_DAYS` | não | Dias até a tela avisar que os dados estão desatualizados (padrão 80) |
 | `LOG_LEVEL` | não | Nível de log (padrão `INFO`) |
+| `AI_PROVIDER` | não | `anthropic` (padrão) ou `foundry` (Claude no Microsoft Foundry/Azure, com `ANTHROPIC_FOUNDRY_RESOURCE` e `ANTHROPIC_FOUNDRY_API_KEY`) |
+| `COMMENTARY_CACHE_HOURS` | não | Horas de cache do comentário (padrão 12) |
+| `DATA_START_YEAR` | não | Primeiro ano buscado nas fontes (padrão 2021) |
+| `DATA_DIR` | não | Pasta das tabelas (padrão `data`) |
+| `LOGIN_RATE_LIMIT` | não | Tentativas de login por IP (padrão `5 per minute;30 per hour`) |
+| `COMMENTARY_RATE_LIMIT` | não | Comentários gerados por usuário; respostas em cache não contam (padrão `10 per hour`) |
+| `REFRESH_RATE_LIMIT` | não | Atualizações de dados por usuário (padrão `6 per hour`) |
+
+**Criar um usuário:** rode `python manage_users.py joao admin`, digite a senha e copie a linha impressa para `APP_USERS`. Formulários e chamadas `POST` exigem token CSRF.
 
 A rota `/health` não exige login e pode ser usada como health check no Railway.
+
+---
+
+## Testes
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Cobrem as colunas derivadas, a validação, os cartões e o leitor do Lakehouse (com um Lakehouse simulado numa pasta temporária).
+
+---
+
+## Rodar no Microsoft Fabric
+
+Quando os dados já chegam ao Lakehouse por pipelines de outra equipe, o painel não precisa chamar as APIs: `pipeline/sources/lakehouse.py` lê as séries de lá e o mesmo `run_pipeline` monta, valida e grava o master como tabela Delta (`DeltaStore`).
+
+1. Copie `fabric/lakehouse_sources.example.json` para `lakehouse_sources.json` e ajuste caminhos e formatos ao que os pipelines gravam. Formatos aceitos: resposta bruta das APIs (`bcb_json`, `fred_json`, `bls_json`), tabela `delta` ou `csv`. Séries diárias viram mensais pelo último valor do mês ou pela média (`monthly`).
+2. Suba a pasta `pipeline/` e o JSON para os Resources do notebook (ou para um Environment).
+3. Use `fabric/notebook_macro.py` como notebook Python (sem Spark), rodando logo depois das cópias no mesmo pipeline.
+
+O BCB continua opcional: se faltar, ficam os últimos dados do Brasil. Se FRED ou BLS faltarem, ou se a validação reprovar, o notebook falha e o master anterior é mantido.
 
 ---
 
@@ -132,15 +163,23 @@ A rota `/health` não exige login e pode ser usada como health check no Railway.
 
 ```
 macro-dashboard/
-├── app.py              # App Flask — rotas, atualização assíncrona, comentário por IA
-├── charts.py           # Cinco funções de gráficos em Plotly
-├── build_master.py     # Junta FRED + BLS + BCB em data/master.csv
-├── explore_fred.py     # Cliente da API do FRED → data/fred_raw.csv
-├── explore_bls.py      # Cliente da API do BLS → data/bls_raw.csv
-├── explore_bcb.py      # Cliente da API SGS do BCB → data/bcb_raw.csv
-├── templates/
-│   └── index.html      # Dashboard de página única (Jinja2 + JavaScript puro)
-├── data/               # CSVs gerados automaticamente (fora do git)
+├── app.py                 # Ponto de entrada Flask (create_app)
+├── auth.py                # Login, papéis, CSRF e limite de chamadas
+├── manage_users.py        # Gera a linha de um usuário para APP_USERS
+├── pipeline/              # Coleta de dados, sem dependência do Flask
+│   ├── sources/           # fred.py, bls.py, bcb.py (APIs) e lakehouse.py (Fabric) — fetch() -> DataFrame
+│   ├── transform.py       # Junta as fontes e calcula as colunas derivadas
+│   ├── validate.py        # Checagens antes de substituir o master
+│   ├── storage.py         # CsvStore (local) e DeltaStore (Lakehouse)
+│   └── run.py             # Orquestra: buscar → montar → validar → gravar
+├── services/              # Indicadores, gráficos, comentário por IA e refresh em segundo plano
+├── prompts/               # Prompt do comentário (commentary_system.md)
+├── routes/                # Rotas: páginas (dashboard.py) e API JSON (api.py)
+├── fabric/                # Config de exemplo e notebook para o Fabric
+├── tests/                 # pytest
+├── templates/index.html   # Página do dashboard
+├── static/                # css/dashboard.css e js/dashboard.js
+├── data/                  # CSVs gerados (só o master.csv vai para o git)
 ├── requirements.txt
 └── .env.example
 ```

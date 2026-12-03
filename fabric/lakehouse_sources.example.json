@@ -1,0 +1,21 @@
+{
+  "_comment": "Copy to lakehouse_sources.json and adjust paths/formats to what the data pipelines actually land. Paths are relative to base_path. See pipeline/sources/lakehouse.py for every option.",
+  "base_path": "/lakehouse/default",
+  "sources": {
+    "BCB": [
+      {"column": "selic",    "format": "bcb_json", "path": "Files/bronze/bcb/sgs_432/*.json",   "monthly": "last", "label": "BCB SGS 432 - Selic meta (diaria)"},
+      {"column": "ipca_yoy", "format": "bcb_json", "path": "Files/bronze/bcb/sgs_13522/*.json", "monthly": "last", "label": "BCB SGS 13522 - IPCA 12 meses"}
+    ],
+    "FRED": [
+      {"column": "FEDFUNDS", "format": "fred_json", "path": "Files/bronze/fred/FEDFUNDS/*.json", "label": "FRED FEDFUNDS (mensal). Se vier DFF diaria, use monthly=mean"},
+      {"column": "UNRATE",   "format": "fred_json", "path": "Files/bronze/fred/UNRATE/*.json",   "label": "FRED UNRATE"},
+      {"column": "CPIAUCSL", "format": "fred_json", "path": "Files/bronze/fred/CPIAUCSL/*.json", "label": "FRED CPIAUCSL"}
+    ],
+    "BLS": [
+      {"column": "payrolls_total",            "format": "bls_json", "path": "Files/bronze/bls/*.json", "series_id": "CES0000000001", "label": "BLS payroll total"},
+      {"column": "payrolls_private",          "format": "bls_json", "path": "Files/bronze/bls/*.json", "series_id": "CES0500000001", "label": "BLS payroll privado"},
+      {"column": "payrolls_goods",            "format": "bls_json", "path": "Files/bronze/bls/*.json", "series_id": "CES0600000001", "label": "BLS payroll bens (opcional: so o grafico por setor)"},
+      {"column": "payrolls_private_services", "format": "bls_json", "path": "Files/bronze/bls/*.json", "series_id": "CES0800000001", "label": "BLS payroll servicos privados (opcional: so o grafico por setor)"}
+    ]
+  }
+}

@@ -8,3 +8,5 @@ data/*
 !data/master.csv
 !data/base_macro/
 static/*.html
+.pytest_cache/
+fabric/lakehouse_sources.json

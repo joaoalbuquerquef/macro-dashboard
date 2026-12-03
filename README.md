@@ -98,16 +98,14 @@ cp .env.example .env
 #   BLS_API_KEY=your_bls_key   # optional — public tier works without it
 
 # 5. Fetch data and build the master dataset
-python explore_fred.py
-python explore_bls.py
-python explore_bcb.py           # optional — dashboard degrades gracefully if BCB is unavailable
-python build_master.py
+python -m pipeline              # fetches FRED, BLS and BCB, validates and writes data/master.csv
+                                # if BCB fails, the last Brazil data is kept
 
 # 6. Start the Flask development server
 python app.py
 ```
 
-Open [http://localhost:5000](http://localhost:5000). Use the **Refresh Data** button in the header to re-run the full pipeline in the background and reload automatically when complete.
+Open [http://localhost:5000](http://localhost:5000). Use the **Atualizar dados** button (admins only) in the header to re-run the full pipeline in the background and reload automatically when complete.
 
 ---
 
@@ -117,14 +115,47 @@ Open [http://localhost:5000](http://localhost:5000). Use the **Refresh Data** bu
 |---|---|---|
 | `FRED_API_KEY` | yes | FRED API key |
 | `ANTHROPIC_API_KEY` | for commentary | Anthropic API key |
-| `APP_PASSWORD` | on Railway | Dashboard password |
-| `SECRET_KEY` | with a password or on Railway | Signs the session cookie. The app refuses to start without it. Generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `APP_USERS` | on Railway | Individual users (`user:role:hash`, one per line or separated by `;`). Roles: `admin` (can refresh data) and `viewer` (read-only) |
+| `APP_PASSWORD` | no | Legacy mode: one shared password, treated as admin. Ignored when `APP_USERS` is set |
+| `SECRET_KEY` | with login or on Railway | Signs the session cookie. The app refuses to start without it. Generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `BLS_API_KEY` | no | Raises the BLS rate limit |
 | `ANTHROPIC_MODEL` | no | Commentary model (default `claude-sonnet-4-6`) |
 | `STALE_AFTER_DAYS` | no | Days before the page warns that data is stale (default 80) |
 | `LOG_LEVEL` | no | Log level (default `INFO`) |
+| `AI_PROVIDER` | no | `anthropic` (default) or `foundry` (Claude on Microsoft Foundry/Azure, with `ANTHROPIC_FOUNDRY_RESOURCE` and `ANTHROPIC_FOUNDRY_API_KEY`) |
+| `COMMENTARY_CACHE_HOURS` | no | Commentary cache lifetime in hours (default 12) |
+| `DATA_START_YEAR` | no | First year fetched from the sources (default 2021) |
+| `DATA_DIR` | no | Folder for the tables (default `data`) |
+| `LOGIN_RATE_LIMIT` | no | Login attempts per IP (default `5 per minute;30 per hour`) |
+| `COMMENTARY_RATE_LIMIT` | no | Commentaries generated per user; cached responses don't count (default `10 per hour`) |
+| `REFRESH_RATE_LIMIT` | no | Data refreshes per user (default `6 per hour`) |
+
+**Create a user:** run `python manage_users.py joao admin`, type the password and copy the printed line into `APP_USERS`. Forms and `POST` calls require a CSRF token.
 
 The `/health` route needs no login and can be used as the Railway health check.
+
+---
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+They cover derived columns, validation, the indicator cards and the Lakehouse reader (against a simulated Lakehouse in a temp folder).
+
+---
+
+## Running on Microsoft Fabric
+
+When another team's pipelines already land the data in a Lakehouse, the dashboard does not need to call the APIs: `pipeline/sources/lakehouse.py` reads the series from there and the same `run_pipeline` builds, validates and saves the master as a Delta table (`DeltaStore`).
+
+1. Copy `fabric/lakehouse_sources.example.json` to `lakehouse_sources.json` and match paths and formats to what the pipelines land. Supported: raw API responses (`bcb_json`, `fred_json`, `bls_json`), a `delta` table or `csv`. Daily series become monthly by last value or mean (`monthly`).
+2. Upload the `pipeline/` folder and the JSON to the notebook Resources (or an Environment).
+3. Use `fabric/notebook_macro.py` as a Python (non-Spark) notebook, run right after the copy activities in the same pipeline.
+
+BCB stays optional: if missing, the last Brazil data is kept. If FRED or BLS is missing, or validation fails, the notebook fails and the previous master is kept.
 
 ---
 
@@ -132,15 +163,23 @@ The `/health` route needs no login and can be used as the Railway health check.
 
 ```
 macro-dashboard/
-├── app.py              # Flask app — routes, async refresh pipeline, AI commentary
-├── charts.py           # Five Plotly chart functions
-├── build_master.py     # Merges FRED + BLS + BCB into data/master.csv
-├── explore_fred.py     # FRED API client → data/fred_raw.csv
-├── explore_bls.py      # BLS API client → data/bls_raw.csv
-├── explore_bcb.py      # BCB SGS API client → data/bcb_raw.csv
-├── templates/
-│   └── index.html      # Single-page dashboard (Jinja2 + vanilla JS)
-├── data/               # Auto-generated CSV files (gitignored)
+├── app.py                 # Flask entry point (create_app)
+├── auth.py                # Login, roles, CSRF and rate limits
+├── manage_users.py        # Generates a user line for APP_USERS
+├── pipeline/              # Data collection, no Flask dependency
+│   ├── sources/           # fred.py, bls.py, bcb.py (APIs) and lakehouse.py (Fabric) — fetch() -> DataFrame
+│   ├── transform.py       # Merges sources and computes derived columns
+│   ├── validate.py        # Checks before the master table is replaced
+│   ├── storage.py         # CsvStore (local) and DeltaStore (Lakehouse)
+│   └── run.py             # Orchestrates: fetch → build → validate → save
+├── services/              # Indicators, charts, AI commentary and background refresh
+├── prompts/               # Commentary prompt (commentary_system.md)
+├── routes/                # Routes: pages (dashboard.py) and JSON API (api.py)
+├── fabric/                # Example config and notebook for Fabric
+├── tests/                 # pytest
+├── templates/index.html   # Dashboard page
+├── static/                # css/dashboard.css and js/dashboard.js
+├── data/                  # Generated CSVs (only master.csv is committed)
 ├── requirements.txt
 └── .env.example
 ```
