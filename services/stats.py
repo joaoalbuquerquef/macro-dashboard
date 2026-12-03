@@ -98,7 +98,7 @@ def get_stats(df: pd.DataFrame) -> dict:
 
     if has_selic:
         sl_c, sl_p, sl_pd = _last_two("selic")
-        selic_val   = br_decimal(f"{sl_c:.2f}% a.a.") if sl_c is not None else "N/D"
+        selic_val   = br_decimal(f"{sl_c:.2f}") + "% a.a." if sl_c is not None else "N/D"
         selic_delta = _delta(sl_c, sl_p, sl_pd, good="down", unit="pp")
     else:
         selic_val   = "Indisponível"

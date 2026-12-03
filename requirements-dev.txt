@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest==9.2.0
+# Only for the Lakehouse/Delta code (preinstalled in Fabric Python notebooks)
+deltalake==1.7.0
+pyarrow==26.0.1

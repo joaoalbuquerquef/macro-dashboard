@@ -136,6 +136,29 @@ A rota `/health` não exige login e pode ser usada como health check no Railway.
 
 ---
 
+## Testes
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Cobrem as colunas derivadas, a validação, os cartões e o leitor do Lakehouse (com um Lakehouse simulado numa pasta temporária).
+
+---
+
+## Rodar no Microsoft Fabric
+
+Quando os dados já chegam ao Lakehouse por pipelines de outra equipe, o painel não precisa chamar as APIs: `pipeline/sources/lakehouse.py` lê as séries de lá e o mesmo `run_pipeline` monta, valida e grava o master como tabela Delta (`DeltaStore`).
+
+1. Copie `fabric/lakehouse_sources.example.json` para `lakehouse_sources.json` e ajuste caminhos e formatos ao que os pipelines gravam. Formatos aceitos: resposta bruta das APIs (`bcb_json`, `fred_json`, `bls_json`), tabela `delta` ou `csv`. Séries diárias viram mensais pelo último valor do mês ou pela média (`monthly`).
+2. Suba a pasta `pipeline/` e o JSON para os Resources do notebook (ou para um Environment).
+3. Use `fabric/notebook_macro.py` como notebook Python (sem Spark), rodando logo depois das cópias no mesmo pipeline.
+
+O BCB continua opcional: se faltar, ficam os últimos dados do Brasil. Se FRED ou BLS faltarem, ou se a validação reprovar, o notebook falha e o master anterior é mantido.
+
+---
+
 ## Estrutura do projeto
 
 ```
@@ -144,14 +167,16 @@ macro-dashboard/
 ├── auth.py                # Login, papéis, CSRF e limite de chamadas
 ├── manage_users.py        # Gera a linha de um usuário para APP_USERS
 ├── pipeline/              # Coleta de dados, sem dependência do Flask
-│   ├── sources/           # fred.py, bls.py, bcb.py — cada um com fetch() -> DataFrame
+│   ├── sources/           # fred.py, bls.py, bcb.py (APIs) e lakehouse.py (Fabric) — fetch() -> DataFrame
 │   ├── transform.py       # Junta as fontes e calcula as colunas derivadas
 │   ├── validate.py        # Checagens antes de substituir o master
-│   ├── storage.py         # Onde as tabelas são lidas e gravadas (CSV hoje)
+│   ├── storage.py         # CsvStore (local) e DeltaStore (Lakehouse)
 │   └── run.py             # Orquestra: buscar → montar → validar → gravar
 ├── services/              # Indicadores, gráficos, comentário por IA e refresh em segundo plano
 ├── prompts/               # Prompt do comentário (commentary_system.md)
 ├── routes/                # Rotas: páginas (dashboard.py) e API JSON (api.py)
+├── fabric/                # Config de exemplo e notebook para o Fabric
+├── tests/                 # pytest
 ├── templates/index.html   # Página do dashboard
 ├── static/                # css/dashboard.css e js/dashboard.js
 ├── data/                  # CSVs gerados (só o master.csv vai para o git)
