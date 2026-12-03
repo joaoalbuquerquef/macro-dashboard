@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Painel Macro</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
   <script src="https://cdn.plot.ly/plotly-2.32.0.min.js" charset="utf-8"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -81,6 +82,14 @@
 
     #refresh-btn:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.4); }
     #refresh-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .logout-form { display: flex; align-items: center; gap: .5rem; margin-left: .75rem; }
+    .logout-form .user-name { color: #CBD5E1; font-size: .8125rem; }
+    .logout-btn {
+      background: none; border: 0; padding: 0; cursor: pointer;
+      color: #94A3B8; font-size: .8125rem; font-family: inherit;
+    }
+    .logout-btn:hover { color: #fff; text-decoration: underline; }
 
     .spinner {
       display: inline-block;
@@ -368,11 +377,19 @@
       <h1>Painel Macro — EUA e Brasil</h1>
       <p>Dados até {{ last_updated }} &nbsp;·&nbsp; FRED, BLS e BCB</p>
     </div>
+    {% if current_role == "admin" %}
     <button id="refresh-btn" onclick="refreshData()">
       <span id="refresh-icon">↻</span>
       <span id="refresh-label">Atualizar dados</span>
     </button>
-    <a href="/logout" style="color:#94A3B8;font-size:.8125rem;text-decoration:none;margin-left:.75rem">Sair</a>
+    {% endif %}
+    {% if login_enabled %}
+    <form method="post" action="/logout" class="logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <span class="user-name">{{ current_user }}</span>
+      <button type="submit" class="logout-btn">Sair</button>
+    </form>
+    {% endif %}
   </div>
 </header>
 
@@ -510,6 +527,12 @@
     displaylogo: false,
   };
 
+  // Token CSRF enviado em todo POST feito pelo JavaScript
+  const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
+  function postJSON(url) {
+    return fetch(url, { method: "POST", headers: { "X-CSRFToken": CSRF_TOKEN } });
+  }
+
   function getChartData(id) {
     return JSON.parse(document.getElementById(id).textContent);
   }
@@ -601,7 +624,7 @@
       '<span class="spinner" id="refresh-icon"></span>';
     setRefreshLabel("Iniciando…");
 
-    fetch("/api/refresh", { method: "POST" })
+    postJSON("/api/refresh")
       .then(r => {
         if (r.status === 202) { _beginPolling(); return; }
         if (r.status === 409) {
@@ -673,7 +696,7 @@
     body.innerHTML = '<span class="spinner-dark"></span>Consultando o Claude…';
 
     try {
-      const res  = await fetch("/api/commentary", { method: "POST" });
+      const res  = await postJSON("/api/commentary");
       const data = await res.json();
 
       if (!res.ok) {

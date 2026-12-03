@@ -25,7 +25,13 @@ ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 # Dados mensais saem com 1 a 2 meses de defasagem; acima disto, a tela avisa.
 STALE_AFTER_DAYS = int(os.getenv("STALE_AFTER_DAYS", "80"))
 
-from auth import init_auth
+from auth import (
+    COMMENTARY_RATE_LIMIT,
+    REFRESH_RATE_LIMIT,
+    admin_required,
+    init_auth,
+    limiter,
+)
 
 from charts import (
     load_master,
@@ -373,6 +379,8 @@ def api_data():
 
 
 @app.route("/api/refresh", methods=["POST"])
+@admin_required
+@limiter.limit(REFRESH_RATE_LIMIT)
 def api_refresh():
     """Start the refresh pipeline in a background thread (non-blocking)."""
     with _refresh_lock:
@@ -405,7 +413,14 @@ def api_refresh_status():
     return jsonify(job)
 
 
+def _commentary_was_generated(response) -> bool:
+    """Só desconta do limite quando houve chamada real à API (cache não conta)."""
+    data = response.get_json(silent=True) or {}
+    return response.status_code == 200 and not data.get("cached")
+
+
 @app.route("/api/commentary", methods=["POST"])
+@limiter.limit(COMMENTARY_RATE_LIMIT, deduct_when=_commentary_was_generated)
 def api_commentary():
     global _commentary_cache
 

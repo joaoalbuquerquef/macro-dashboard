@@ -117,12 +117,18 @@ Open [http://localhost:5000](http://localhost:5000). Use the **Refresh Data** bu
 |---|---|---|
 | `FRED_API_KEY` | yes | FRED API key |
 | `ANTHROPIC_API_KEY` | for commentary | Anthropic API key |
-| `APP_PASSWORD` | on Railway | Dashboard password |
-| `SECRET_KEY` | with a password or on Railway | Signs the session cookie. The app refuses to start without it. Generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `APP_USERS` | on Railway | Individual users (`user:role:hash`, one per line or separated by `;`). Roles: `admin` (can refresh data) and `viewer` (read-only) |
+| `APP_PASSWORD` | no | Legacy mode: one shared password, treated as admin. Ignored when `APP_USERS` is set |
+| `SECRET_KEY` | with login or on Railway | Signs the session cookie. The app refuses to start without it. Generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `BLS_API_KEY` | no | Raises the BLS rate limit |
 | `ANTHROPIC_MODEL` | no | Commentary model (default `claude-sonnet-4-6`) |
 | `STALE_AFTER_DAYS` | no | Days before the page warns that data is stale (default 80) |
 | `LOG_LEVEL` | no | Log level (default `INFO`) |
+| `LOGIN_RATE_LIMIT` | no | Login attempts per IP (default `5 per minute;30 per hour`) |
+| `COMMENTARY_RATE_LIMIT` | no | Commentaries generated per user; cached responses don't count (default `10 per hour`) |
+| `REFRESH_RATE_LIMIT` | no | Data refreshes per user (default `6 per hour`) |
+
+**Create a user:** run `python manage_users.py joao admin`, type the password and copy the printed line into `APP_USERS`. Forms and `POST` calls require a CSRF token.
 
 The `/health` route needs no login and can be used as the Railway health check.
 
@@ -134,6 +140,7 @@ The `/health` route needs no login and can be used as the Railway health check.
 macro-dashboard/
 ├── app.py              # Flask app — routes, async refresh pipeline, AI commentary
 ├── charts.py           # Five Plotly chart functions
+├── manage_users.py    # Generates a user line for APP_USERS
 ├── build_master.py     # Merges FRED + BLS + BCB into data/master.csv
 ├── explore_fred.py     # FRED API client → data/fred_raw.csv
 ├── explore_bls.py      # BLS API client → data/bls_raw.csv
