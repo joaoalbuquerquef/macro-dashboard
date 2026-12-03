@@ -136,6 +136,20 @@ The `/health` route needs no login and can be used as the Railway health check.
 
 ---
 
+## Standalone HTML report
+
+Builds the dashboard as a single `.html` file with the same cards, data-freshness strip and interactive charts (zoom, hover, legend). It opens in any browser with no server and can be shared by email, Teams or OneDrive. It has no login, refresh button or AI commentary: it is a snapshot of the data at the time it was generated.
+
+```bash
+python -m pipeline                      # refresh data/master.csv (optional)
+python -m services.report               # writes data/painel_macro.html
+python -m services.report --out report.html --cdn
+```
+
+By default Plotly.js is embedded in the file (about 5 MB), so it works on networks that block CDNs. With `--cdn` the file is under 1 MB but needs internet to draw the charts. From code: `services.report.write_html(df, path)`.
+
+---
+
 ## Tests
 
 ```bash
@@ -172,13 +186,13 @@ macro-dashboard/
 │   ├── validate.py        # Checks before the master table is replaced
 │   ├── storage.py         # CsvStore (local) and DeltaStore (Lakehouse)
 │   └── run.py             # Orchestrates: fetch → build → validate → save
-├── services/              # Indicators, charts, AI commentary and background refresh
+├── services/              # Indicators, charts, AI commentary, background refresh and HTML report (report.py)
 ├── prompts/               # Commentary prompt (commentary_system.md)
 ├── routes/                # Routes: pages (dashboard.py) and JSON API (api.py)
 ├── fabric/                # Example config and notebook for Fabric
 ├── tests/                 # pytest
-├── templates/index.html   # Dashboard page
-├── static/                # css/dashboard.css and js/dashboard.js
+├── templates/             # index.html (Flask page), report.html (standalone file), partials/panel.html (shared)
+├── static/                # css/dashboard.css, js/charts.js (charts) and js/dashboard.js (buttons)
 ├── data/                  # Generated CSVs (only master.csv is committed)
 ├── requirements.txt
 └── .env.example

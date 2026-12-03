@@ -136,6 +136,20 @@ A rota `/health` não exige login e pode ser usada como health check no Railway.
 
 ---
 
+## Painel em HTML (arquivo único)
+
+Gera o painel como um único arquivo `.html`, com os mesmos cartões, faixa de datas e gráficos interativos (zoom, hover, legenda). Abre em qualquer navegador, sem servidor, e dá para mandar por e-mail, Teams ou OneDrive. Não tem login, botão de atualizar nem comentário por IA: é uma foto dos dados do momento em que foi gerado.
+
+```bash
+python -m pipeline                      # atualiza data/master.csv (opcional)
+python -m services.report               # gera data/painel_macro.html
+python -m services.report --out painel.html --cdn
+```
+
+Por padrão o Plotly.js vai dentro do arquivo (cerca de 5 MB), para funcionar em redes que bloqueiam CDN. Com `--cdn` o arquivo fica com menos de 1 MB, mas precisa de internet para mostrar os gráficos. Em código: `services.report.write_html(df, caminho)`.
+
+---
+
 ## Testes
 
 ```bash
@@ -172,13 +186,13 @@ macro-dashboard/
 │   ├── validate.py        # Checagens antes de substituir o master
 │   ├── storage.py         # CsvStore (local) e DeltaStore (Lakehouse)
 │   └── run.py             # Orquestra: buscar → montar → validar → gravar
-├── services/              # Indicadores, gráficos, comentário por IA e refresh em segundo plano
+├── services/              # Indicadores, gráficos, comentário por IA, refresh e painel em HTML (report.py)
 ├── prompts/               # Prompt do comentário (commentary_system.md)
 ├── routes/                # Rotas: páginas (dashboard.py) e API JSON (api.py)
 ├── fabric/                # Config de exemplo e notebook para o Fabric
 ├── tests/                 # pytest
-├── templates/index.html   # Página do dashboard
-├── static/                # css/dashboard.css e js/dashboard.js
+├── templates/             # index.html (Flask), report.html (arquivo único), partials/panel.html (comum aos dois)
+├── static/                # css/dashboard.css, js/charts.js (gráficos) e js/dashboard.js (botões)
 ├── data/                  # CSVs gerados (só o master.csv vai para o git)
 ├── requirements.txt
 └── .env.example

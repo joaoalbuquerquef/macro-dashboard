@@ -1,0 +1,92 @@
+{# Cards, data-freshness strip and chart containers. Shared by the Flask page (index.html)
+   and the standalone HTML report (report.html). #}
+  <!-- Stat cards -->
+  <div class="stat-grid">
+    <div class="stat-card accent-red">
+      <div class="stat-label">Fed Funds (EUA)</div>
+      <div class="stat-value">{{ stats.fed_funds }}</div>
+      <div class="stat-sub {{ stats.fed_funds_delta.cls }}">{{ stats.fed_funds_delta.label }}</div>
+    </div>
+    <div class="stat-card accent-blue">
+      <div class="stat-label">Desemprego (EUA)</div>
+      <div class="stat-value">{{ stats.unrate }}</div>
+      <div class="stat-sub {{ stats.unrate_delta.cls }}">{{ stats.unrate_delta.label }}</div>
+    </div>
+    <div class="stat-card accent-orange">
+      <div class="stat-label">Inflação CPI (EUA)</div>
+      <div class="stat-value">{{ stats.cpi_yoy }}</div>
+      <div class="stat-sub {{ stats.cpi_yoy_delta.cls }}">{{ stats.cpi_yoy_delta.label }}</div>
+    </div>
+    <div class="stat-card accent-teal">
+      <div class="stat-label">Payroll (EUA)</div>
+      <div class="stat-value">{{ stats.payrolls }}</div>
+      <div class="stat-sub {{ stats.payrolls_delta.cls }}">{{ stats.payrolls_delta.label }}</div>
+    </div>
+    <div class="stat-card accent-slate">
+      <div class="stat-label">Setor privado (EUA)</div>
+      <div class="stat-value">{{ stats.payrolls_private }}</div>
+      <div class="stat-sub {{ stats.payrolls_private_delta.cls }}">{{ stats.payrolls_private_delta.label }}</div>
+    </div>
+    <div class="stat-card accent-brazil">
+      <div class="stat-label">Taxa Selic</div>
+      <div class="stat-value">{{ stats.selic }}</div>
+      <div class="stat-sub {{ stats.selic_delta.cls }}">{{ stats.selic_delta.label }}</div>
+    </div>
+    <div class="stat-card accent-brazil">
+      <div class="stat-label">IPCA em 12 meses</div>
+      <div class="stat-value">{{ stats.ipca_yoy }}</div>
+      <div class="stat-sub {{ stats.ipca_yoy_delta.cls }}">{{ stats.ipca_yoy_delta.label }}</div>
+    </div>
+  </div>
+
+  <!-- Data freshness strip -->
+  <div class="data-freshness{% if freshness.stale %} stale{% endif %}" role="status">
+    <span class="dot"></span>
+    <span>
+      {% if freshness.stale %}
+        <strong>Atenção: dados possivelmente desatualizados ({{ freshness.stale | join(", ") }}).</strong>
+        <span class="sep">·</span>
+      {% endif %}
+      Dados até:
+      {% for src in freshness.sources %}
+        <span{% if src.stale %} class="stale-src"{% endif %} title="{{ src.full_name }}">{{ src.name }} <strong>{{ src.until }}</strong></span>{% if not loop.last %} <span class="sep">·</span> {% endif %}
+      {% endfor %}
+      {% if freshness.collected_at %}
+        <span class="sep">·</span> Coletados em {{ freshness.collected_at }}
+      {% endif %}
+    </span>
+  </div>
+
+  <!-- Charts row 1 -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <div id="chart-rates" class="chart-div"></div>
+    </div>
+    <div class="chart-card">
+      <div id="chart-inflation" class="chart-div"></div>
+    </div>
+  </div>
+
+  <!-- Charts row 2: payrolls level/MoM | sector breakdown -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <div id="chart-payrolls" class="chart-div tall"></div>
+    </div>
+    <div class="chart-card">
+      <div id="chart-sector" class="chart-div tall"></div>
+    </div>
+  </div>
+
+  <!-- Charts row 3: Brazil Selic vs IPCA (full-width) -->
+  <div class="chart-row">
+    <div class="chart-card full">
+      <div id="chart-selic" class="chart-div"></div>
+    </div>
+  </div>
+
+  {# Chart data islands — type="application/json" keeps the linter out of Jinja expressions #}
+  <script type="application/json" id="data-rates">{{ charts.rates | tojson }}</script>
+  <script type="application/json" id="data-inflation">{{ charts.inflation | tojson }}</script>
+  <script type="application/json" id="data-payrolls">{{ charts.payrolls | tojson }}</script>
+  <script type="application/json" id="data-sector">{{ charts.sector | tojson }}</script>
+  <script type="application/json" id="data-selic">{{ charts.selic | tojson }}</script>

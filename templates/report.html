@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Macro</title>
+  {% if plotly_js %}
+  <script charset="utf-8">{{ plotly_js | safe }}</script>
+  {% else %}
+  <script src="{{ plotly_cdn }}" charset="utf-8"></script>
+  {% endif %}
+  <style>
+{{ css | safe }}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <h1>Painel Macro — EUA e Brasil</h1>
+      <p>Dados até {{ last_updated }} &nbsp;·&nbsp; FRED, BLS e BCB</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  {% include "partials/panel.html" %}
+</main>
+
+<footer>
+  Dados: <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>
+  (Federal Reserve Bank of St. Louis) &amp;
+  <a href="https://www.bls.gov" target="_blank" rel="noopener">BLS</a>
+  (Bureau of Labor Statistics) &amp;
+  <a href="https://www.bcb.gov.br" target="_blank" rel="noopener">BCB</a>
+  (Banco Central do Brasil) &nbsp;·&nbsp;
+  Arquivo gerado em {{ generated_at }} &nbsp;·&nbsp; Feito com Plotly
+</footer>
+
+<script>
+{{ charts_js | safe }}
+</script>
+
+</body>
+</html>
