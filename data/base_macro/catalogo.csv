@@ -1,6 +1,6 @@
 serie,nome,fonte,codigo,frequencia,unidade,inicio,fim,linhas,meses_faltando,data_coleta,obs
 selic_meta,Taxa Selic meta definida pelo Copom,BCB/SGS,432,diária,% a.a.,2005-01-01,2026-12-01,8005,,2026-12-01 21:40,A série do SGS traz a meta vigente até a próxima reunião; o coletor corta em datas posteriores à coleta.
-cdi_dia,Taxa DI (CDI) diária,BCB/SGS,12,diária (dias úteis),% a.d.,2005-01-03,2026-11-30,5500,,2026-12-01 21:40,Fonte oficial do CDI no projeto (mesma do cnc-relatorios).
+cdi_dia,Taxa DI (CDI) diária,BCB/SGS,12,diária (dias úteis),% a.d.,2005-01-03,2026-11-30,5500,,2026-12-01 21:40,Fonte oficial do CDI (BCB/SGS 12).
 cdi_anual,Taxa DI (CDI) anualizada base 252,BCB/SGS,4389,diária (dias úteis),% a.a.,2005-01-03,2026-11-30,5500,,2026-12-01 21:40,
 ipca_mensal,IPCA variação mensal,BCB/SGS (IBGE),433,mensal,% a.m.,2005-01-01,2026-10-01,262,0,2026-12-01 21:40,Data = 1º dia do mês de referência.
 ipca_12m,IPCA acumulado em 12 meses,BCB/SGS (IBGE),13522,mensal,%,2005-01-01,2026-10-01,262,0,2026-12-01 21:40,Data = 1º dia do mês de referência.
