@@ -25,13 +25,13 @@ def main() -> None:
     if not username or ":" in username or ";" in username:
         sys.exit("Usuário inválido: não use ':' nem ';'.")
 
-    senha = getpass.getpass("Senha: ")
-    if len(senha) < 10:
+    password = getpass.getpass("Senha: ")
+    if len(password) < 10:
         sys.exit("Use uma senha com pelo menos 10 caracteres.")
-    if getpass.getpass("Repita a senha: ") != senha:
+    if getpass.getpass("Repita a senha: ") != password:
         sys.exit("As senhas não conferem.")
 
-    print(f"{username}:{role}:{generate_password_hash(senha)}")
+    print(f"{username}:{role}:{generate_password_hash(password)}")
 
 
 if __name__ == "__main__":
