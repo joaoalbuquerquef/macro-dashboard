@@ -117,12 +117,18 @@ Abra [http://localhost:5000](http://localhost:5000). Use o botão **Refresh Data
 |---|---|---|
 | `FRED_API_KEY` | sim | Chave da API do FRED |
 | `ANTHROPIC_API_KEY` | para o comentário | Chave da API da Anthropic |
-| `APP_PASSWORD` | no Railway | Senha de acesso ao painel |
-| `SECRET_KEY` | com senha ou no Railway | Assina o cookie de sessão. Sem ela o app não sobe. Gere com `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `APP_USERS` | no Railway | Usuários individuais (`usuario:papel:hash`, um por linha ou separados por `;`). Papéis: `admin` (pode atualizar os dados) e `viewer` (só consulta) |
+| `APP_PASSWORD` | não | Modo legado: senha única, vale como admin. Ignorada quando `APP_USERS` existe |
+| `SECRET_KEY` | com login ou no Railway | Assina o cookie de sessão. Sem ela o app não sobe. Gere com `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `BLS_API_KEY` | não | Aumenta o limite de requisições do BLS |
 | `ANTHROPIC_MODEL` | não | Modelo do comentário (padrão `claude-sonnet-4-6`) |
 | `STALE_AFTER_DAYS` | não | Dias até a tela avisar que os dados estão desatualizados (padrão 80) |
 | `LOG_LEVEL` | não | Nível de log (padrão `INFO`) |
+| `LOGIN_RATE_LIMIT` | não | Tentativas de login por IP (padrão `5 per minute;30 per hour`) |
+| `COMMENTARY_RATE_LIMIT` | não | Comentários gerados por usuário; respostas em cache não contam (padrão `10 per hour`) |
+| `REFRESH_RATE_LIMIT` | não | Atualizações de dados por usuário (padrão `6 per hour`) |
+
+**Criar um usuário:** rode `python manage_users.py joao admin`, digite a senha e copie a linha impressa para `APP_USERS`. Formulários e chamadas `POST` exigem token CSRF.
 
 A rota `/health` não exige login e pode ser usada como health check no Railway.
 
@@ -134,6 +140,7 @@ A rota `/health` não exige login e pode ser usada como health check no Railway.
 macro-dashboard/
 ├── app.py              # App Flask — rotas, atualização assíncrona, comentário por IA
 ├── charts.py           # Cinco funções de gráficos em Plotly
+├── manage_users.py    # Gera a linha de um usuário para APP_USERS
 ├── build_master.py     # Junta FRED + BLS + BCB em data/master.csv
 ├── explore_fred.py     # Cliente da API do FRED → data/fred_raw.csv
 ├── explore_bls.py      # Cliente da API do BLS → data/bls_raw.csv
