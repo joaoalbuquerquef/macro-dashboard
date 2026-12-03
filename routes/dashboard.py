@@ -18,13 +18,7 @@ bp = Blueprint("dashboard", __name__)
 @bp.route("/")
 def index():
     df = load_master()
-    figures = {
-        "rates":     charts.chart_rates(df),
-        "inflation": charts.chart_inflation(df),
-        "payrolls":  charts.chart_payrolls(df),
-        "sector":    charts.chart_payrolls_sector(df),
-        "selic":     charts.chart_selic(df),
-    }
+    figures = charts.all_figures(df)
     return render_template(
         "index.html",
         charts={name: json.loads(fig.to_json()) for name, fig in figures.items()},

@@ -19,8 +19,13 @@ SOURCE_COLUMNS = [
 ]
 
 
-def freshness(df: pd.DataFrame, today: datetime | None = None) -> dict:
-    """Latest month per source, collection time and staleness warning."""
+def freshness(df: pd.DataFrame, today: datetime | None = None,
+              collected: datetime | None = None) -> dict:
+    """Latest month per source, collection time and staleness warning.
+
+    `collected` overrides the collection time (by default, when data/master.csv was written),
+    for callers that read the master table from somewhere else, such as a Lakehouse.
+    """
     today = pd.Timestamp(today or datetime.now()).normalize()
     sources = []
     for name, full_name, column in SOURCE_COLUMNS:
@@ -36,7 +41,7 @@ def freshness(df: pd.DataFrame, today: datetime | None = None) -> dict:
             "stale": (today - last).days > STALE_AFTER_DAYS,
         })
 
-    collected = collected_at()
+    collected = collected or collected_at()
     return {
         "sources": sources,
         "collected_at": collected.strftime("%d/%m/%Y %H:%M") if collected else None,

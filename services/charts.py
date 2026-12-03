@@ -267,3 +267,14 @@ def chart_selic(df: pd.DataFrame) -> go.Figure:
     fig.update_yaxes(title_text="IPCA em 12 meses (%)", secondary_y=True, showgrid=False)
 
     return fig
+
+
+def all_figures(df: pd.DataFrame) -> dict[str, go.Figure]:
+    """Every chart on the page, keyed by the name used in the templates."""
+    return {
+        "rates":     chart_rates(df),
+        "inflation": chart_inflation(df),
+        "payrolls":  chart_payrolls(df),
+        "sector":    chart_payrolls_sector(df),
+        "selic":     chart_selic(df),
+    }

@@ -1,0 +1,31 @@
+"""Standalone HTML report: renders the same panel as the Flask page, with no server."""
+
+from datetime import datetime
+
+from services.report import build_html, write_html
+
+
+def test_report_has_cards_charts_and_data(master_sample):
+    html = build_html(master_sample, embed_plotly=False, collected=datetime(2026, 10, 5, 9, 30),
+                      now=datetime(2026, 10, 6, 8, 0))
+    for chart in ("rates", "inflation", "payrolls", "sector", "selic"):
+        assert f'id="chart-{chart}"' in html
+        assert f'id="data-{chart}"' in html
+    assert "Taxa Selic" in html and "IPCA em 12 meses" in html
+    assert "Coletados em 05/10/2026 09:30" in html
+    assert "Arquivo gerado em 06/10/2026 08:00" in html
+    assert "renderChart(" in html          # chart script is inlined
+    assert '<script src="https://cdn.plot.ly' in html  # embed_plotly=False loads Plotly from the CDN
+    # Nothing that only makes sense with the Flask server behind it.
+    assert "csrf" not in html.lower()
+    assert "Gerar comentário" not in html
+    assert "/static/" not in html
+
+
+def test_report_embeds_plotly_and_writes_file(master_sample, tmp_path):
+    out = tmp_path / "sub" / "painel.html"
+    write_html(master_sample, str(out))
+    html = out.read_text(encoding="utf-8")
+    assert "<script src=" not in html      # works offline: no external script
+    assert len(html) > 1_000_000           # Plotly.js is inside the file
+    assert not (tmp_path / "sub" / "painel.html.tmp").exists()
