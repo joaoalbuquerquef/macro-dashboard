@@ -55,7 +55,7 @@ def chart_rates(df: pd.DataFrame) -> go.Figure:
     fig.update_yaxes(title_text="Fed Funds (%)", secondary_y=False,
                      showgrid=True, gridcolor="#EEEEEE")
     fig.update_yaxes(title_text="Taxa de desemprego (%)", secondary_y=True,
-                     showgrid=False)
+                     showgrid=False, tickformat=".1f")
 
     return fig
 
@@ -264,7 +264,8 @@ def chart_selic(df: pd.DataFrame) -> go.Figure:
     fig.update_xaxes(showgrid=True, gridcolor="#EEEEEE")
     fig.update_yaxes(title_text="Selic (% a.a.)", secondary_y=False,
                      showgrid=True, gridcolor="#EEEEEE")
-    fig.update_yaxes(title_text="IPCA em 12 meses (%)", secondary_y=True, showgrid=False)
+    fig.update_yaxes(title_text="IPCA em 12 meses (%)", secondary_y=True, showgrid=False,
+                     tickformat=".1f")
 
     return fig
 

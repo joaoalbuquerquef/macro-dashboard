@@ -144,9 +144,12 @@ Gera o painel como um único arquivo `.html`, com os mesmos cartões, faixa de d
 python -m pipeline                      # atualiza data/master.csv (opcional)
 python -m services.report               # gera data/painel_macro.html
 python -m services.report --out painel.html --cdn
+python -m services.report --comentario  # + comentário de IA, precisa de ANTHROPIC_API_KEY
 ```
 
 Por padrão o Plotly.js vai dentro do arquivo (cerca de 5 MB), para funcionar em redes que bloqueiam CDN. Com `--cdn` o arquivo fica com menos de 1 MB, mas precisa de internet para mostrar os gráficos. Em código: `services.report.write_html(df, caminho)`.
+
+O comentário de IA vem desligado. Com `--comentario` o relatório faz uma chamada ao Claude ao gerar o arquivo (cerca de 600 tokens de entrada e até 800 de saída, por volta de US$ 0,01) e grava o texto com o aviso de IA. Sem a chave, ou se a chamada falhar, o arquivo sai sem o comentário.
 
 ---
 

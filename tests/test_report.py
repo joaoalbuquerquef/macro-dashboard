@@ -47,3 +47,35 @@ def test_brazil_unemployment_card_without_data(master_sample):
     from services.stats import get_stats
     stats = get_stats(master_sample.drop(columns=["desemprego_br"]))
     assert stats["desemprego_br"] == "Indisponível"
+
+
+def test_report_without_commentary_has_no_ai_section(master_sample):
+    html = build_html(master_sample, embed_plotly=False)
+    assert "Comentário macro" not in html
+    assert "inteligência artificial" not in html
+
+
+def test_report_with_commentary_is_escaped_and_labelled(master_sample):
+    from services.report import generate_commentary
+
+    class FakeMessages:
+        def create(self, **kwargs):
+            self.kwargs = kwargs
+            text = "**Estados Unidos**\nJuro real positivo.\n\n**Brasil**\nSelic alta <script>x</script>."
+            return type("M", (), {"content": [type("B", (), {"text": text})()],
+                                  "usage": type("U", (), {"input_tokens": 600, "output_tokens": 20})()})()
+
+    client = type("C", (), {"messages": FakeMessages()})()
+    commentary = generate_commentary(master_sample, client=client)
+    html = build_html(master_sample, embed_plotly=False, commentary=commentary)
+    assert '<span class="c-section-title">Estados Unidos</span>Juro real positivo.' in html
+    assert "<script>x</script>" not in html and "&lt;script&gt;" in html
+    assert "Gerado por IA em" in html and "inteligência artificial" in html
+
+
+def test_report_commentary_skipped_when_not_configured(master_sample, monkeypatch):
+    from services import commentary
+    from services.report import generate_commentary
+    monkeypatch.setattr(commentary, "PROVIDER", "anthropic")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert generate_commentary(master_sample) is None

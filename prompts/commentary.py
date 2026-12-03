@@ -37,5 +37,8 @@ def build_data_block(df: pd.DataFrame) -> str:
         lines.append("Panorama econômico do Brasil")
         lines.append(f"• Selic Rate: {selic:.2f}% p.a."  if selic    is not None else "• Selic Rate: N/A")
         lines.append(f"• IPCA (12-month YoY): {ipca_yoy:.2f}%" if ipca_yoy is not None else "• IPCA YoY: N/A")
+        desemprego = last("desemprego_br") if "desemprego_br" in df.columns else None
+        if desemprego is not None:
+            lines.append(f"• Unemployment Rate (PNAD Contínua, not seasonally adjusted): {desemprego:.1f}%")
 
     return "\n".join(lines)
