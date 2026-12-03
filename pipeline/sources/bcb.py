@@ -1,4 +1,4 @@
-"""BCB (Banco Central do Brasil, SGS API): Selic target and 12-month IPCA. No key required."""
+"""BCB (Banco Central do Brasil, SGS API): Selic target, 12-month IPCA and unemployment. No key required."""
 
 import logging
 
@@ -13,10 +13,12 @@ NAME = "BCB"
 BASE_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{sid}/dados"
 
 # 432 is daily (kept as the last reading of each month);
-# 13522 is already a 12-month accumulated figure.
+# 13522 is already a 12-month accumulated figure;
+# 24369 is the PNAD Contínua unemployment rate (IBGE): rolling quarter, NOT seasonally adjusted.
 SERIES = {
     432:   "selic",
     13522: "ipca_yoy",
+    24369: "desemprego_br",
 }
 
 

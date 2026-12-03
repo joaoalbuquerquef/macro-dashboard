@@ -10,7 +10,7 @@ def _split(master):
     fred = master[["date", "FEDFUNDS", "UNRATE", "CPIAUCSL"]]
     bls = master[["date", "payrolls_total", "payrolls_private", "payrolls_goods",
                   "payrolls_private_services", "unemployment_rate_bls"]]
-    bcb = master[["date", "selic", "ipca_yoy"]]
+    bcb = master[["date", "selic", "ipca_yoy", "desemprego_br"]]
     return fred, bls, bcb
 
 

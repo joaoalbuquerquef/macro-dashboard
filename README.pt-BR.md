@@ -165,7 +165,7 @@ Cobrem as colunas derivadas, a validação, os cartões e o leitor do Lakehouse 
 
 Quando os dados já chegam ao Lakehouse por pipelines de outra equipe, o painel não precisa chamar as APIs: `pipeline/sources/lakehouse.py` lê as séries de lá e o mesmo `run_pipeline` monta, valida e grava o master como tabela Delta (`DeltaStore`).
 
-1. Copie `fabric/lakehouse_sources.example.json` para `lakehouse_sources.json` e ajuste caminhos e formatos ao que os pipelines gravam. Formatos aceitos: resposta bruta das APIs (`bcb_json`, `fred_json`, `bls_json`), tabela `delta` ou `csv`. Séries diárias viram mensais pelo último valor do mês ou pela média (`monthly`).
+1. Copie `fabric/lakehouse_sources.example.json` para `lakehouse_sources.json` e ajuste caminhos e formatos ao que os pipelines gravam. Formatos aceitos: resposta bruta das APIs (`bcb_json`, `fred_json`, `bls_json`), tabela `delta` ou `csv`. Séries diárias viram mensais pelo último valor do mês ou pela média (`monthly`). Uma série com `"optional": true` é pulada (com aviso no log) enquanto ainda não chega ao Lakehouse.
 2. Suba a pasta `pipeline/` e o JSON para os Resources do notebook (ou para um Environment).
 3. Use `fabric/notebook_macro.py` como notebook Python (sem Spark), rodando logo depois das cópias no mesmo pipeline.
 

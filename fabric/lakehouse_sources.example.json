@@ -4,7 +4,8 @@
   "sources": {
     "BCB": [
       {"column": "selic",    "format": "bcb_json", "path": "Files/bronze/bcb/sgs_432/*.json",   "monthly": "last", "label": "BCB SGS 432 - Selic meta (diaria)"},
-      {"column": "ipca_yoy", "format": "bcb_json", "path": "Files/bronze/bcb/sgs_13522/*.json", "monthly": "last", "label": "BCB SGS 13522 - IPCA 12 meses"}
+      {"column": "ipca_yoy", "format": "bcb_json", "path": "Files/bronze/bcb/sgs_13522/*.json", "monthly": "last", "label": "BCB SGS 13522 - IPCA 12 meses"},
+      {"column": "desemprego_br", "format": "bcb_json", "path": "Files/bronze/bcb/sgs_24369/*.json", "monthly": "last", "optional": true, "label": "BCB SGS 24369 - Desocupacao PNAD Continua (trimestre movel, sem ajuste sazonal)"}
     ],
     "FRED": [
       {"column": "FEDFUNDS", "format": "fred_json", "path": "Files/bronze/fred/FEDFUNDS/*.json", "label": "FRED FEDFUNDS (mensal). Se vier DFF diaria, use monthly=mean"},

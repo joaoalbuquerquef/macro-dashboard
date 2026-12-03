@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-BCB_COLUMNS = ("selic", "ipca_yoy")
+BCB_COLUMNS = ("selic", "ipca_yoy", "desemprego_br")
 
 
 def build_master(fred: pd.DataFrame, bls: pd.DataFrame, bcb: pd.DataFrame | None = None) -> pd.DataFrame:

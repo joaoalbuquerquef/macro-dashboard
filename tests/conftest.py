@@ -33,6 +33,8 @@ def fake_lakehouse(tmp_path, master_sample):
     dump("bcb/sgs_432/carga_1.json", selic)
     dump("bcb/sgs_13522/carga_1.json",
          [{"data": d.strftime("01/%m/%Y"), "valor": str(v).replace(".", ",")} for d, v in zip(df["date"], df["ipca_yoy"])])
+    dump("bcb/sgs_24369/carga_1.json",
+         [{"data": d.strftime("01/%m/%Y"), "valor": str(v)} for d, v in zip(df["date"], df["desemprego_br"])])
 
     # FRED: one file per series.
     for col in ("FEDFUNDS", "UNRATE", "CPIAUCSL"):
