@@ -1,22 +1,9 @@
-"""
-Session 2 — First Plotly charts.
+"""Plotly figures for the dashboard. Each function takes the master table and returns a Figure."""
 
-Reads data/master.csv and produces three standalone HTML charts:
-  static/chart_rates.html      — Fed Funds Rate vs Unemployment Rate
-  static/chart_inflation.html  — CPI YoY % (inflation)
-  static/chart_payrolls.html   — Total Nonfarm Payrolls + MoM change
-
-Run:
-    python charts.py
-"""
-
-import os
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-MASTER_PATH = os.path.join("data", "master.csv")
-STATIC_DIR = "static"
 
 COLORS = {
     "fed_funds":    "#E63946",  # red
@@ -25,13 +12,6 @@ COLORS = {
     "payrolls":     "#2A9D8F",  # teal
     "payrolls_mom": "#264653",  # dark slate
 }
-
-
-def load_master() -> pd.DataFrame:
-    df = pd.read_csv(MASTER_PATH, parse_dates=["date"])
-    df.sort_values("date", inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
 
 
 # ---------------------------------------------------------------------------
@@ -287,24 +267,3 @@ def chart_selic(df: pd.DataFrame) -> go.Figure:
     fig.update_yaxes(title_text="IPCA em 12 meses (%)", secondary_y=True, showgrid=False)
 
     return fig
-
-
-def main():
-    os.makedirs(STATIC_DIR, exist_ok=True)
-    df = load_master()
-
-    charts = [
-        ("chart_rates.html",          chart_rates(df),           "Fed Funds vs Unemployment"),
-        ("chart_inflation.html",      chart_inflation(df),       "CPI Inflation YoY"),
-        ("chart_payrolls.html",       chart_payrolls(df),        "Nonfarm Payrolls"),
-        ("chart_sector.html",         chart_payrolls_sector(df), "Payrolls Sector Breakdown"),
-    ]
-
-    for filename, fig, label in charts:
-        path = os.path.join(STATIC_DIR, filename)
-        fig.write_html(path, include_plotlyjs="cdn", full_html=True)
-        print(f"Saved {label} → {path}")
-
-
-if __name__ == "__main__":
-    main()

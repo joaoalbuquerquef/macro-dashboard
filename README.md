@@ -98,16 +98,14 @@ cp .env.example .env
 #   BLS_API_KEY=your_bls_key   # optional — public tier works without it
 
 # 5. Fetch data and build the master dataset
-python explore_fred.py
-python explore_bls.py
-python explore_bcb.py           # optional — dashboard degrades gracefully if BCB is unavailable
-python build_master.py
+python -m pipeline              # fetches FRED, BLS and BCB, validates and writes data/master.csv
+                                # if BCB fails, the last Brazil data is kept
 
 # 6. Start the Flask development server
 python app.py
 ```
 
-Open [http://localhost:5000](http://localhost:5000). Use the **Refresh Data** button in the header to re-run the full pipeline in the background and reload automatically when complete.
+Open [http://localhost:5000](http://localhost:5000). Use the **Atualizar dados** button (admins only) in the header to re-run the full pipeline in the background and reload automatically when complete.
 
 ---
 
@@ -124,6 +122,10 @@ Open [http://localhost:5000](http://localhost:5000). Use the **Refresh Data** bu
 | `ANTHROPIC_MODEL` | no | Commentary model (default `claude-sonnet-4-6`) |
 | `STALE_AFTER_DAYS` | no | Days before the page warns that data is stale (default 80) |
 | `LOG_LEVEL` | no | Log level (default `INFO`) |
+| `AI_PROVIDER` | no | `anthropic` (default) or `foundry` (Claude on Microsoft Foundry/Azure, with `ANTHROPIC_FOUNDRY_RESOURCE` and `ANTHROPIC_FOUNDRY_API_KEY`) |
+| `COMMENTARY_CACHE_HOURS` | no | Commentary cache lifetime in hours (default 12) |
+| `DATA_START_YEAR` | no | First year fetched from the sources (default 2021) |
+| `DATA_DIR` | no | Folder for the tables (default `data`) |
 | `LOGIN_RATE_LIMIT` | no | Login attempts per IP (default `5 per minute;30 per hour`) |
 | `COMMENTARY_RATE_LIMIT` | no | Commentaries generated per user; cached responses don't count (default `10 per hour`) |
 | `REFRESH_RATE_LIMIT` | no | Data refreshes per user (default `6 per hour`) |
@@ -138,16 +140,21 @@ The `/health` route needs no login and can be used as the Railway health check.
 
 ```
 macro-dashboard/
-├── app.py              # Flask app — routes, async refresh pipeline, AI commentary
-├── charts.py           # Five Plotly chart functions
-├── manage_users.py    # Generates a user line for APP_USERS
-├── build_master.py     # Merges FRED + BLS + BCB into data/master.csv
-├── explore_fred.py     # FRED API client → data/fred_raw.csv
-├── explore_bls.py      # BLS API client → data/bls_raw.csv
-├── explore_bcb.py      # BCB SGS API client → data/bcb_raw.csv
-├── templates/
-│   └── index.html      # Single-page dashboard (Jinja2 + vanilla JS)
-├── data/               # Auto-generated CSV files (gitignored)
+├── app.py                 # Flask entry point (create_app)
+├── auth.py                # Login, roles, CSRF and rate limits
+├── manage_users.py        # Generates a user line for APP_USERS
+├── pipeline/              # Data collection, no Flask dependency
+│   ├── sources/           # fred.py, bls.py, bcb.py — each exposes fetch() -> DataFrame
+│   ├── transform.py       # Merges sources and computes derived columns
+│   ├── validate.py        # Checks before the master table is replaced
+│   ├── storage.py         # Where tables are read and written (CSV today)
+│   └── run.py             # Orchestrates: fetch → build → validate → save
+├── services/              # Indicators, charts, AI commentary and background refresh
+├── prompts/               # Commentary prompt (commentary_system.md)
+├── routes/                # Routes: pages (dashboard.py) and JSON API (api.py)
+├── templates/index.html   # Dashboard page
+├── static/                # css/dashboard.css and js/dashboard.js
+├── data/                  # Generated CSVs (only master.csv is committed)
 ├── requirements.txt
 └── .env.example
 ```

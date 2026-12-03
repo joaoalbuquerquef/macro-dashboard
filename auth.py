@@ -1,21 +1,21 @@
 """
-Autenticação, papéis, proteção CSRF e limite de chamadas.
+Authentication, roles, CSRF protection and rate limits.
 
-Variáveis de ambiente:
-  APP_USERS     usuários individuais, um por linha ou separados por ";", no formato
-                usuario:papel:hash   (papel = admin ou viewer)
-                Gere cada linha com: python manage_users.py <usuario> <papel>
-  APP_PASSWORD  modo legado: senha única compartilhada (vale como admin).
-                Ignorada quando APP_USERS está definida.
-  SECRET_KEY    chave para assinar o cookie de sessão (obrigatória quando há login ou no Railway).
-                Gere com: python -c "import secrets; print(secrets.token_hex(32))"
+Environment variables:
+  APP_USERS     individual users, one per line or separated by ";", as
+                username:role:hash   (role = admin or viewer)
+                Generate each line with: python manage_users.py <username> <role>
+  APP_PASSWORD  legacy mode: one shared password (treated as admin).
+                Ignored when APP_USERS is set.
+  SECRET_KEY    signs the session cookie (required when login is on or on Railway).
+                Generate with: python -c "import secrets; print(secrets.token_hex(32))"
 
-  LOGIN_RATE_LIMIT       padrão "5 per minute;30 per hour" (por IP)
-  COMMENTARY_RATE_LIMIT  padrão "10 per hour" (por usuário; respostas em cache não contam)
-  REFRESH_RATE_LIMIT     padrão "6 per hour" (por usuário)
+  LOGIN_RATE_LIMIT       default "5 per minute;30 per hour" (per IP)
+  COMMENTARY_RATE_LIMIT  default "10 per hour" (per user; cached responses don't count)
+  REFRESH_RATE_LIMIT     default "6 per hour" (per user)
 
-Rodando localmente sem APP_USERS nem APP_PASSWORD, o login fica desativado (acesso como admin).
-No Railway (RAILWAY_ENVIRONMENT definido), sem nenhum dos dois o app bloqueia o acesso.
+Locally, without APP_USERS or APP_PASSWORD, login is off (everyone is admin).
+On Railway (RAILWAY_ENVIRONMENT set), without either the app refuses access.
 """
 
 import hmac
@@ -36,10 +36,10 @@ logger = logging.getLogger("macro_dashboard.auth")
 
 ROLES = ("admin", "viewer")
 
-# Rotas liberadas sem login (o health check do Railway não tem sessão).
-_PUBLIC_ENDPOINTS = ("login", "static", "health")
+# Endpoints reachable without login (the Railway health check has no session).
+_PUBLIC_ENDPOINTS = ("login", "static", "dashboard.health")
 
-# Hash fixo usado quando o usuário não existe, para o tempo de resposta não revelar quem existe.
+# Checked when the user does not exist, so response time does not reveal which users exist.
 _DUMMY_HASH = generate_password_hash(secrets.token_hex(16))
 
 LOGIN_RATE_LIMIT      = os.getenv("LOGIN_RATE_LIMIT", "5 per minute;30 per hour")
@@ -48,18 +48,18 @@ REFRESH_RATE_LIMIT    = os.getenv("REFRESH_RATE_LIMIT", "6 per hour")
 
 
 def _rate_key() -> str:
-    """Usuário logado conta por usuário; anônimo conta por IP."""
+    """Logged-in requests are counted per user; anonymous ones per IP."""
     user = session.get("user")
     return f"user:{user}" if user else f"ip:{get_remote_address()}"
 
 
-# Armazenamento em memória: suficiente com um único worker do gunicorn (ver Procfile).
+# In-memory storage: enough with a single gunicorn worker (see Procfile).
 limiter = Limiter(key_func=_rate_key, storage_uri="memory://", default_limits=[])
 csrf = CSRFProtect()
 
 
 def parse_users(raw: str) -> dict:
-    """Lê APP_USERS ('usuario:papel:hash' por linha ou separados por ';')."""
+    """Parse APP_USERS ('username:role:hash' per line or separated by ';')."""
     users = {}
     for entry in raw.replace(";", "\n").splitlines():
         entry = entry.strip()
@@ -84,11 +84,11 @@ def current_role() -> str | None:
 
 
 def admin_required(view):
-    """Restringe a rota ao papel admin."""
+    """Restrict the route to the admin role."""
     @wraps(view)
     def wrapper(*args, **kwargs):
         if current_role() != "admin":
-            logger.warning("Acesso negado a %s para %s (papel %s)", request.path, current_user(), current_role())
+            logger.warning("Access denied to %s for %s (role %s)", request.path, current_user(), current_role())
             return jsonify({"error": "Apenas administradores podem fazer isso."}), 403
         return view(*args, **kwargs)
     return wrapper
@@ -123,15 +123,15 @@ _LOGIN_HTML = """<!DOCTYPE html>
     <h1>{{ app_name }}</h1>
     <p>Acesso restrito. {% if multi_user %}Entre com seu usuário e senha.{% else %}Digite a senha para continuar.{% endif %}</p>
     {% if multi_user %}
-    <label for="usuario">Usuário</label>
-    <input id="usuario" name="usuario" type="text" autofocus autocomplete="username" autocapitalize="none" required />
+    <label for="username">Usuário</label>
+    <input id="username" name="username" type="text" autofocus autocomplete="username" autocapitalize="none" required />
     {% endif %}
-    <label for="senha">Senha</label>
-    <input id="senha" name="senha" type="password" {% if not multi_user %}autofocus{% endif %} autocomplete="current-password" required />
+    <label for="password">Senha</label>
+    <input id="password" name="password" type="password" {% if not multi_user %}autofocus{% endif %} autocomplete="current-password" required />
     <input type="hidden" name="next" value="{{ next_url }}" />
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     <button type="submit">Entrar</button>
-    {% if erro %}<div class="err">{{ erro }}</div>{% endif %}
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
   </form>
 </body>
 </html>"""
@@ -145,20 +145,20 @@ def init_auth(app, app_name: str) -> None:
     login_enabled = bool(users or password)
 
     if users:
-        logger.info("Login individual ativo: %d usuário(s), %d admin(s)",
+        logger.info("Individual login on: %d user(s), %d admin(s)",
                     len(users), sum(u["role"] == "admin" for u in users.values()))
     elif password:
-        logger.warning("Modo legado: senha única compartilhada (APP_PASSWORD). Prefira APP_USERS.")
+        logger.warning("Legacy mode: one shared password (APP_PASSWORD). Prefer APP_USERS.")
 
     secret_key = os.getenv("SECRET_KEY", "")
     if not secret_key:
         if on_railway or login_enabled:
-            # Sem chave fixa, cada reinício gera uma nova e derruba todas as sessões.
+            # Without a fixed key every restart generates a new one and logs everyone out.
             raise RuntimeError(
                 "SECRET_KEY não configurada. Defina uma string longa e aleatória "
                 "(python -c \"import secrets; print(secrets.token_hex(32))\") e reinicie."
             )
-        logger.warning("SECRET_KEY ausente: usando chave temporária (só para uso local sem senha).")
+        logger.warning("SECRET_KEY missing: using a temporary key (local use without login only).")
         secret_key = secrets.token_hex(32)
     app.secret_key = secret_key
     app.config.update(
@@ -166,12 +166,12 @@ def init_auth(app, app_name: str) -> None:
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=on_railway,
-        # O token CSRF vale enquanto durar a sessão (12 h), não só 1 hora.
+        # The CSRF token lasts as long as the session (12 h), not just one hour.
         WTF_CSRF_TIME_LIMIT=None,
     )
 
-    # No Railway o app fica atrás de um proxy: sem isto, todo mundo teria o IP do proxy
-    # e o limite de login valeria para todos ao mesmo tempo.
+    # On Railway the app sits behind a proxy: without this everyone shares the proxy IP
+    # and the login limit would apply to all users at once.
     if on_railway or os.getenv("TRUST_PROXY") == "1":
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
@@ -183,13 +183,13 @@ def init_auth(app, app_name: str) -> None:
         return {"current_user": current_user(), "current_role": current_role(),
                 "login_enabled": login_enabled}
 
-    def _check_credentials(username: str, senha: str) -> str | None:
-        """Devolve o papel se as credenciais conferem; senão None."""
+    def _check_credentials(username: str, password_attempt: str) -> str | None:
+        """Return the role if the credentials match, else None."""
         if users:
             user = users.get(username.strip().lower())
-            ok = check_password_hash(user["hash"] if user else _DUMMY_HASH, senha)
+            ok = check_password_hash(user["hash"] if user else _DUMMY_HASH, password_attempt)
             return user["role"] if (user and ok) else None
-        if password and hmac.compare_digest(senha.encode(), password.encode()):
+        if password and hmac.compare_digest(password_attempt.encode(), password.encode()):
             return "admin"
         return None
 
@@ -199,22 +199,22 @@ def init_auth(app, app_name: str) -> None:
         next_url = request.values.get("next") or "/"
         if not next_url.startswith("/") or next_url.startswith("//"):
             next_url = "/"
-        erro = None
+        error = None
         if request.method == "POST":
-            username = request.form.get("usuario", "") if multi_user else "admin"
-            role = _check_credentials(username, request.form.get("senha", ""))
+            username = request.form.get("username", "") if multi_user else "admin"
+            role = _check_credentials(username, request.form.get("password", ""))
             if role:
                 session.clear()
                 session.permanent = True
                 session["user"] = username.strip().lower()
                 session["role"] = role
-                logger.info("Login de %s (%s)", session["user"], role)
+                logger.info("Login: %s (%s)", session["user"], role)
                 return redirect(next_url)
-            logger.warning("Tentativa de login falhou (usuário %r, IP %s)",
+            logger.warning("Failed login (user %r, IP %s)",
                            username if multi_user else "-", get_remote_address())
-            erro = "Usuário ou senha incorretos." if multi_user else "Senha incorreta."
+            error = "Usuário ou senha incorretos." if multi_user else "Senha incorreta."
         return render_template_string(_LOGIN_HTML, app_name=app_name, next_url=next_url,
-                                      erro=erro, multi_user=multi_user)
+                                      error=error, multi_user=multi_user)
 
     @app.route("/logout", methods=["POST"])
     def logout():
@@ -222,18 +222,18 @@ def init_auth(app, app_name: str) -> None:
         return redirect(url_for("login"))
 
     @app.before_request
-    def _exigir_login():
+    def _require_login():
         if request.endpoint in _PUBLIC_ENDPOINTS:
             return None
         if not login_enabled:
             if on_railway:
                 return ("Nenhum usuário configurado no Railway. Defina APP_USERS e reinicie o serviço.", 503)
-            # Uso local sem senha: entra como admin.
+            # Local use without login: everyone is admin.
             session.setdefault("user", "local")
             session.setdefault("role", "admin")
             return None
         if session.get("user") and session.get("role") in ROLES:
-            # Usuário removido de APP_USERS perde o acesso no próximo request.
+            # A user removed from APP_USERS loses access on the next request.
             if users and session["user"] not in users:
                 session.clear()
             else:
@@ -246,18 +246,18 @@ def init_auth(app, app_name: str) -> None:
 
     @app.errorhandler(CSRFError)
     def _csrf_error(exc):
-        logger.warning("CSRF rejeitado em %s: %s", request.path, exc.description)
+        logger.warning("CSRF rejected on %s: %s", request.path, exc.description)
         msg = "Sessão expirada ou formulário inválido. Recarregue a página e tente de novo."
         if request.path.startswith("/api/"):
             return jsonify({"error": msg}), 400
         return render_template_string(_LOGIN_HTML, app_name=app_name, next_url="/",
-                                      erro=msg, multi_user=multi_user), 400
+                                      error=msg, multi_user=multi_user), 400
 
     @app.errorhandler(429)
     def _rate_limited(exc):
-        logger.warning("Limite de chamadas atingido em %s (%s)", request.path, _rate_key())
+        logger.warning("Rate limit hit on %s (%s)", request.path, _rate_key())
         if request.path.startswith("/api/"):
             return jsonify({"error": "Muitas solicitações em pouco tempo. Aguarde e tente de novo."}), 429
         return render_template_string(_LOGIN_HTML, app_name=app_name, next_url="/",
-                                      erro="Muitas tentativas. Aguarde alguns minutos.",
+                                      error="Muitas tentativas. Aguarde alguns minutos.",
                                       multi_user=multi_user), 429
