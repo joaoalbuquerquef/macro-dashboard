@@ -6,4 +6,5 @@ __pycache__/
 venv/
 data/*
 !data/master.csv
+!data/base_macro/
 static/*.html

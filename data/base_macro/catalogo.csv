@@ -1,0 +1,18 @@
+serie,nome,fonte,codigo,frequencia,unidade,inicio,fim,linhas,meses_faltando,data_coleta,obs
+selic_meta,Taxa Selic meta definida pelo Copom,BCB/SGS,432,diária,% a.a.,2005-01-01,2026-12-01,8005,,2026-12-01 21:40,A série do SGS traz a meta vigente até a próxima reunião; o coletor corta em datas posteriores à coleta.
+cdi_dia,Taxa DI (CDI) diária,BCB/SGS,12,diária (dias úteis),% a.d.,2005-01-03,2026-11-30,5500,,2026-12-01 21:40,Fonte oficial do CDI no projeto (mesma do cnc-relatorios).
+cdi_anual,Taxa DI (CDI) anualizada base 252,BCB/SGS,4389,diária (dias úteis),% a.a.,2005-01-03,2026-11-30,5500,,2026-12-01 21:40,
+ipca_mensal,IPCA variação mensal,BCB/SGS (IBGE),433,mensal,% a.m.,2005-01-01,2026-10-01,262,0,2026-12-01 21:40,Data = 1º dia do mês de referência.
+ipca_12m,IPCA acumulado em 12 meses,BCB/SGS (IBGE),13522,mensal,%,2005-01-01,2026-10-01,262,0,2026-12-01 21:40,Data = 1º dia do mês de referência.
+ptax_venda,Dólar PTAX venda (R$/US$),BCB/SGS,1,diária (dias úteis),R$/US$,2005-01-03,2026-12-01,5501,,2026-12-01 21:40,
+ptax_compra,Dólar PTAX compra (R$/US$),BCB/SGS,10813,diária (dias úteis),R$/US$,2005-01-03,2026-12-01,5501,,2026-12-01 21:40,
+ibc_br_dessaz,IBC-Br com ajuste sazonal,BCB/SGS,24364,mensal,índice (2002=100),2005-01-01,2026-09-01,261,0,2026-12-01 21:40,Prévia mensal de atividade do BCB. Data = 1º dia do mês de referência.
+focus_ipca_ano,Focus: mediana do IPCA para o ano de referência,BCB/Focus (Olinda),ExpectativasMercadoAnuais|IPCA,diária (dias úteis),%,2005-01-03,2026-11-27,27495,,2026-12-01 21:40,"Coluna referencia = ano projetado. Base de cálculo 0 (todos os respondentes, 30 dias)."
+focus_selic_ano,Focus: mediana da Selic no fim do ano de referência,BCB/Focus (Olinda),ExpectativasMercadoAnuais|Selic,diária (dias úteis),% a.a.,2005-01-03,2026-11-27,27487,,2026-12-01 21:40,Coluna referencia = ano projetado. Base de cálculo 0.
+focus_pib_ano,Focus: mediana do PIB total para o ano de referência,BCB/Focus (Olinda),ExpectativasMercadoAnuais|PIB Total,diária (dias úteis),% a.a.,2005-01-03,2026-11-27,27494,,2026-12-01 21:40,Coluna referencia = ano projetado. Base de cálculo 0.
+focus_cambio_ano,Focus: mediana do câmbio no fim do ano de referência,BCB/Focus (Olinda),ExpectativasMercadoAnuais|Câmbio,diária (dias úteis),R$/US$,2005-01-03,2026-11-27,27487,,2026-12-01 21:40,Coluna referencia = ano projetado. Base de cálculo 0.
+focus_ipca_12m,Focus: mediana do IPCA nos próximos 12 meses (suavizada),BCB/Focus (Olinda),ExpectativasMercadoInflacao12Meses|IPCA|S,diária (dias úteis),%,2005-01-03,2026-11-27,5499,,2026-12-01 21:40,Horizonte constante de 12 meses; útil para juro real ex-ante.
+td_prefixado,"Tesouro Prefixado (LTN): taxa de compra, manhã",Tesouro Nacional / Tesouro Transparente,Tesouro Prefixado,diária (dias úteis),% a.a.,2005-01-03,2026-11-30,28359,,2026-12-01 21:40,Curva pré pelos títulos sem cupom. Coluna referencia = data de vencimento. Só os vencimentos ofertados em cada dia.
+td_ipca,"Tesouro IPCA+ (NTN-B Principal): taxa de compra, manhã",Tesouro Nacional / Tesouro Transparente,Tesouro IPCA+,diária (dias úteis),% a.a. acima do IPCA,2005-07-18,2026-11-30,19122,,2026-12-01 21:40,Curva real pelos títulos sem cupom. Coluna referencia = data de vencimento. Só os vencimentos ofertados em cada dia.
+ibovespa,"Ibovespa, fechamento",Ipeadata (B3),GM366_IBVSP366,diária (dias úteis),pontos,2005-01-03,2026-11-30,5453,,2026-12-01 21:40,O Ipeadata publica sem casas decimais.
+embi_brasil,EMBI+ Risco-Brasil (JP Morgan),Ipeadata (JP Morgan),JPM366_EMBI366,diária (dias úteis),pontos-base,2005-01-03,2024-07-30,5043,,2026-12-01 21:40,Série INATIVA no Ipeadata: último dado em 30/07/2024. Mantida só como histórico; risco país atual precisa de outra fonte oficial.
