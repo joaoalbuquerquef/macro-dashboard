@@ -136,6 +136,29 @@ The `/health` route needs no login and can be used as the Railway health check.
 
 ---
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+They cover derived columns, validation, the indicator cards and the Lakehouse reader (against a simulated Lakehouse in a temp folder).
+
+---
+
+## Running on Microsoft Fabric
+
+When another team's pipelines already land the data in a Lakehouse, the dashboard does not need to call the APIs: `pipeline/sources/lakehouse.py` reads the series from there and the same `run_pipeline` builds, validates and saves the master as a Delta table (`DeltaStore`).
+
+1. Copy `fabric/lakehouse_sources.example.json` to `lakehouse_sources.json` and match paths and formats to what the pipelines land. Supported: raw API responses (`bcb_json`, `fred_json`, `bls_json`), a `delta` table or `csv`. Daily series become monthly by last value or mean (`monthly`).
+2. Upload the `pipeline/` folder and the JSON to the notebook Resources (or an Environment).
+3. Use `fabric/notebook_macro.py` as a Python (non-Spark) notebook, run right after the copy activities in the same pipeline.
+
+BCB stays optional: if missing, the last Brazil data is kept. If FRED or BLS is missing, or validation fails, the notebook fails and the previous master is kept.
+
+---
+
 ## Project structure
 
 ```
@@ -144,14 +167,16 @@ macro-dashboard/
 ├── auth.py                # Login, roles, CSRF and rate limits
 ├── manage_users.py        # Generates a user line for APP_USERS
 ├── pipeline/              # Data collection, no Flask dependency
-│   ├── sources/           # fred.py, bls.py, bcb.py — each exposes fetch() -> DataFrame
+│   ├── sources/           # fred.py, bls.py, bcb.py (APIs) and lakehouse.py (Fabric) — fetch() -> DataFrame
 │   ├── transform.py       # Merges sources and computes derived columns
 │   ├── validate.py        # Checks before the master table is replaced
-│   ├── storage.py         # Where tables are read and written (CSV today)
+│   ├── storage.py         # CsvStore (local) and DeltaStore (Lakehouse)
 │   └── run.py             # Orchestrates: fetch → build → validate → save
 ├── services/              # Indicators, charts, AI commentary and background refresh
 ├── prompts/               # Commentary prompt (commentary_system.md)
 ├── routes/                # Routes: pages (dashboard.py) and JSON API (api.py)
+├── fabric/                # Example config and notebook for Fabric
+├── tests/                 # pytest
 ├── templates/index.html   # Dashboard page
 ├── static/                # css/dashboard.css and js/dashboard.js
 ├── data/                  # Generated CSVs (only master.csv is committed)

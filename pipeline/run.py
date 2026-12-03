@@ -30,19 +30,33 @@ class PipelineError(RuntimeError):
 
 
 def run_pipeline(store: Store | None = None,
-                 on_step: Callable[[str], None] | None = None) -> pd.DataFrame:
-    """Fetch all sources and replace the master table. Returns the new master table."""
+                 on_step: Callable[[str], None] | None = None,
+                 sources: list | None = None) -> pd.DataFrame:
+    """
+    Fetch all sources and replace the master table. Returns the new master table.
+
+    `sources` replaces the public-API modules, e.g. with LakehouseSource objects
+    (see pipeline.sources.lakehouse). Each needs NAME ("FRED", "BLS" or "BCB") and fetch().
+    """
     store = store or CsvStore()
     report = on_step or (lambda label: None)
-    raw: dict[str, pd.DataFrame | None] = {}
+    raw: dict[str, pd.DataFrame | None] = {"BCB": None}
 
-    for source, label, required in STEPS:
+    steps = STEPS
+    if sources is not None:
+        required = {"FRED": True, "BLS": True, "BCB": False}
+        steps = [(s, f"Lendo {s.NAME} do Lakehouse…", required.get(s.NAME, False)) for s in sources]
+        missing = {"FRED", "BLS"} - {s.NAME for s in sources}
+        if missing:
+            raise ValueError(f"sources must include {sorted(missing)}")
+
+    for source, label, required in steps:
         report(label)
         try:
             raw[source.NAME] = source.fetch()
         except Exception as exc:
             if required:
-                raise PipelineError(f"Falha ao buscar dados do {source.NAME}", exc) from exc
+                raise PipelineError(f"Falha ao obter dados do {source.NAME}", exc) from exc
             logger.warning("Optional source %s failed, continuing without it: %s", source.NAME, exc)
             raw[source.NAME] = None
 
