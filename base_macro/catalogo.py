@@ -5,7 +5,7 @@ Cada entrada descreve uma série: de onde vem, com que código, em que unidade.
 O coletor (coletar.py) usa este catálogo para baixar as séries e grava uma cópia
 dele em data/base_macro/catalogo.csv, junto com a data de início e fim de cada série.
 
-Regras do projeto Indicadores CNC:
+Regras da base:
   - só fontes oficiais e citadas; nenhum valor é estimado, interpolado ou preenchido;
   - sem IA no cálculo.
 """
@@ -27,7 +27,7 @@ SERIES = [
          obs="A série do SGS traz a meta vigente até a próxima reunião; o coletor corta em datas posteriores à coleta."),
     dict(serie="cdi_dia", nome="Taxa DI (CDI) diária", tipo="sgs", codigo="12",
          frequencia="diária (dias úteis)", unidade="% a.d.", fonte="BCB/SGS",
-         obs="Fonte oficial do CDI no projeto (mesma do cnc-relatorios)."),
+         obs="Fonte oficial do CDI (BCB/SGS 12)."),
     dict(serie="cdi_anual", nome="Taxa DI (CDI) anualizada base 252", tipo="sgs", codigo="4389",
          frequencia="diária (dias úteis)", unidade="% a.a.", fonte="BCB/SGS", obs=""),
     dict(serie="ipca_mensal", nome="IPCA variação mensal", tipo="sgs", codigo="433",

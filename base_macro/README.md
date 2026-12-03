@@ -1,8 +1,7 @@
-# Base macro (Indicadores CNC)
+# Base macro
 
-Séries macro brasileiras com fonte e data de coleta, para o índice e o dashboard do projeto
-Indicadores CNC e para o relatório mensal do `cnc-relatorios`. Os outros projetos **leem os
-arquivos**; não importam este código.
+Séries macro brasileiras com fonte e data de coleta, para índices, dashboards e relatórios
+que precisem delas. Os outros projetos **leem os arquivos**; não importam este código.
 
 ## Como rodar
 

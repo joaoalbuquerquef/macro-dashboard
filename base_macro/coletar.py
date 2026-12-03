@@ -1,12 +1,12 @@
 """
-Coleta a base macro do projeto Indicadores CNC.
+Coleta a base macro (séries brasileiras com fonte e data).
 
 Gera, em data/base_macro/:
   series.csv.gz formato longo (CSV comprimido; pandas lê direto com pd.read_csv): data, serie, referencia, valor, unidade, fonte, codigo, data_coleta
   catalogo.csv  uma linha por série: código, fonte, frequência, unidade, início, fim, nº de linhas,
                 meses faltando (séries mensais), observações
 
-É a ponte com outros projetos (dashboard e relatório mensal do cnc-relatorios): eles leem
+É a ponte com outros projetos (dashboards, relatórios): eles leem
 os arquivos, não importam este código.
 
 Uso:
