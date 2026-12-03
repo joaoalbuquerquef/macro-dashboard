@@ -40,7 +40,7 @@ For a portfolio manager at a Brazilian asset manager, being able to read all sev
 | Backend | Python 3.11, Flask |
 | Data pipeline | Pandas, Requests |
 | Visualisation | Plotly (graph_objects, make_subplots) |
-| AI commentary | Anthropic Python SDK (Claude claude-sonnet-4-6) |
+| AI commentary | Anthropic Python SDK (Claude, model set by `ANTHROPIC_MODEL`) |
 | Frontend | Vanilla JS, HTML/CSS (no framework) |
 | Serving | Gunicorn (production), Flask dev server (local) |
 | Environment | python-dotenv |
@@ -108,6 +108,23 @@ python app.py
 ```
 
 Open [http://localhost:5000](http://localhost:5000). Use the **Refresh Data** button in the header to re-run the full pipeline in the background and reload automatically when complete.
+
+---
+
+## Environment variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `FRED_API_KEY` | yes | FRED API key |
+| `ANTHROPIC_API_KEY` | for commentary | Anthropic API key |
+| `APP_PASSWORD` | on Railway | Dashboard password |
+| `SECRET_KEY` | with a password or on Railway | Signs the session cookie. The app refuses to start without it. Generate with `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `BLS_API_KEY` | no | Raises the BLS rate limit |
+| `ANTHROPIC_MODEL` | no | Commentary model (default `claude-sonnet-4-6`) |
+| `STALE_AFTER_DAYS` | no | Days before the page warns that data is stale (default 80) |
+| `LOG_LEVEL` | no | Log level (default `INFO`) |
+
+The `/health` route needs no login and can be used as the Railway health check.
 
 ---
 

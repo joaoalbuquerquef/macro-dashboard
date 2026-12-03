@@ -3,18 +3,25 @@ Proteção por senha simples para o app.
 
 Variáveis de ambiente:
   APP_PASSWORD  senha de acesso (obrigatória no Railway)
-  SECRET_KEY    chave para assinar o cookie de sessão (defina uma string longa e aleatória)
+  SECRET_KEY    chave para assinar o cookie de sessão (obrigatória quando há senha ou no Railway).
+                Gere com: python -c "import secrets; print(secrets.token_hex(32))"
 
 Rodando localmente sem APP_PASSWORD, o login fica desativado.
 No Railway (RAILWAY_ENVIRONMENT definido), sem APP_PASSWORD o app bloqueia o acesso.
 """
 
 import hmac
+import logging
 import os
 import secrets
 from datetime import timedelta
 
 from flask import jsonify, redirect, render_template_string, request, session, url_for
+
+logger = logging.getLogger("macro_dashboard.auth")
+
+# Rotas liberadas sem login (o health check do Railway não tem sessão).
+_PUBLIC_ENDPOINTS = ("login", "static", "health")
 
 _LOGIN_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -57,7 +64,17 @@ def init_auth(app, app_name: str) -> None:
     password = os.getenv("APP_PASSWORD", "")
     on_railway = bool(os.getenv("RAILWAY_ENVIRONMENT"))
 
-    app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    secret_key = os.getenv("SECRET_KEY", "")
+    if not secret_key:
+        if on_railway or password:
+            # Sem chave fixa, cada reinício gera uma nova e derruba todas as sessões.
+            raise RuntimeError(
+                "SECRET_KEY não configurada. Defina uma string longa e aleatória "
+                "(python -c \"import secrets; print(secrets.token_hex(32))\") e reinicie."
+            )
+        logger.warning("SECRET_KEY ausente: usando chave temporária (só para uso local sem senha).")
+        secret_key = secrets.token_hex(32)
+    app.secret_key = secret_key
     app.config.update(
         PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
         SESSION_COOKIE_HTTPONLY=True,
@@ -78,6 +95,7 @@ def init_auth(app, app_name: str) -> None:
                 session.permanent = True
                 session["autenticado"] = True
                 return redirect(next_url)
+            logger.warning("Tentativa de login falhou (IP %s)", request.remote_addr)
             erro = "Senha incorreta."
         return render_template_string(_LOGIN_HTML, app_name=app_name, next_url=next_url, erro=erro)
 
@@ -88,7 +106,7 @@ def init_auth(app, app_name: str) -> None:
 
     @app.before_request
     def _exigir_login():
-        if request.endpoint in ("login", "static"):
+        if request.endpoint in _PUBLIC_ENDPOINTS:
             return None
         if not password:
             if on_railway:

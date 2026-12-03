@@ -199,6 +199,24 @@
     }
 
     .data-freshness strong { color: var(--text); font-weight: 600; }
+    .data-freshness .stale-src { color: #b45309; font-weight: 600; }
+
+    .data-freshness.stale {
+      background: #fffbeb;
+      color: #92400e;
+      box-shadow: inset 0 0 0 1px #fcd34d;
+    }
+    .data-freshness.stale .dot { background: #f59e0b; }
+    .data-freshness .sep { opacity: .5; }
+
+    /* ── AI disclaimer ───────────────────────────────────────────── */
+    .ai-disclaimer {
+      margin-top: 1rem;
+      padding-top: .75rem;
+      border-top: 1px solid #e2e8f0;
+      font-size: .75rem;
+      color: var(--muted);
+    }
 
     /* ── Chart grid ──────────────────────────────────────────────── */
     .chart-row {
@@ -400,10 +418,21 @@
   </div>
 
   <!-- Data freshness strip -->
-  <div class="data-freshness">
+  <div class="data-freshness{% if freshness.stale %} stale{% endif %}" role="status">
     <span class="dot"></span>
-    Dados até <strong>{{ last_updated }}</strong>
-    &nbsp;·&nbsp; FRED (Federal Reserve Bank of St. Louis), BLS (Bureau of Labor Statistics) &amp; BCB (Banco Central do Brasil)
+    <span>
+      {% if freshness.stale %}
+        <strong>Atenção: dados possivelmente desatualizados ({{ freshness.stale | join(", ") }}).</strong>
+        <span class="sep">·</span>
+      {% endif %}
+      Dados até:
+      {% for src in freshness.sources %}
+        <span{% if src.stale %} class="stale-src"{% endif %} title="{{ src.full_name }}">{{ src.name }} <strong>{{ src.until }}</strong></span>{% if not loop.last %} <span class="sep">·</span> {% endif %}
+      {% endfor %}
+      {% if freshness.collected_at %}
+        <span class="sep">·</span> Coletados em {{ freshness.collected_at }}
+      {% endif %}
+    </span>
   </div>
 
   <!-- Charts row 1 -->
@@ -438,12 +467,16 @@
     <div class="commentary-header">
       <div>
         <div class="commentary-title">Comentário macro</div>
-        <div class="commentary-meta" id="commentary-meta">Análise gerada por IA (Claude)</div>
+        <div class="commentary-meta" id="commentary-meta">Gerado por IA (Claude)</div>
       </div>
       <button id="commentary-btn" onclick="loadCommentary()">Gerar comentário</button>
     </div>
     <div class="commentary-body placeholder" id="commentary-body">
       Clique em "Gerar comentário" para obter uma análise macro com base nos dados mais recentes.
+    </div>
+    <div class="ai-disclaimer" id="ai-disclaimer">
+      ⚠️ Texto gerado automaticamente por inteligência artificial (Claude, modelo <span id="ai-model">{{ ai_model }}</span>)
+      a partir dos dados acima. Pode conter erros e não constitui recomendação de investimento.
     </div>
   </div>
 
@@ -601,9 +634,16 @@
    *      out as a styled .c-section-title; the rest becomes the body paragraph.
    *   4. Fall back to a plain div for any section without a recognised header.
    */
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
   function renderCommentary(text) {
+    // Step 0 — escape everything first: the model output is untrusted text
     // Step 1 — bold markers → HTML
-    const withBold = text.trim().replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    const withBold = escapeHtml(text.trim()).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
     // Step 2 — split on blank lines
     const sections = withBold.split(/\n\n+/);
@@ -653,7 +693,8 @@
       const badge     = data.cached
         ? '<span class="cache-badge">em cache</span>'
         : '';
-      meta.innerHTML  = `Gerado em ${formatted}${badge}`;
+      meta.innerHTML  = `Gerado por IA em ${formatted}${badge}`;
+      if (data.model) document.getElementById("ai-model").textContent = data.model;
       btn.textContent = "Gerar novamente";
 
     } catch (e) {
