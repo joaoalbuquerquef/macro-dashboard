@@ -7,6 +7,8 @@ venv/
 data/*
 !data/master.csv
 !data/base_macro/
+!data/indicadores/
+data/indicadores/*.html
 static/*.html
 .pytest_cache/
 fabric/lakehouse_sources.json

@@ -1,0 +1,16 @@
+faixa,carteira,dias,excesso_medio_pp,pct_positivo,pior_pp,anos_indep
+muito desfavorável,X,8,1.185,100.0,1.102,0.032
+desfavorável,X,755,0.349,61.457,-2.049,2.996
+neutro,X,1408,-0.011,50.923,-3.453,5.587
+favorável,X,555,-0.444,34.775,-2.852,2.202
+muito favorável,X,0,,,,0.0
+muito desfavorável,2X,8,2.369,100.0,2.204,0.032
+desfavorável,2X,755,0.698,61.457,-4.098,2.996
+neutro,2X,1408,-0.022,50.923,-6.906,5.587
+favorável,2X,555,-0.887,34.775,-5.703,2.202
+muito favorável,2X,0,,,,0.0
+muito desfavorável,3X,8,3.554,100.0,3.307,0.032
+desfavorável,3X,755,1.047,61.457,-6.147,2.996
+neutro,3X,1408,-0.032,50.923,-10.359,5.587
+favorável,3X,555,-1.331,34.775,-8.555,2.202
+muito favorável,3X,0,,,,0.0
