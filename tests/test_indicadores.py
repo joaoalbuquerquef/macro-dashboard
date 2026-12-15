@@ -118,3 +118,23 @@ def test_encaixe_condiciona_ao_termometro():
     # Os orçamentos seguem X, 2X, 3X.
     o = exposicoes()["orcamento"]
     assert o["2X"] == pytest.approx(2 * o["X"]) and o["3X"] == pytest.approx(3 * o["X"])
+
+
+def test_leitura_preco_do_risco_so_inverte_os_sentidos_listados():
+    from indicadores.termometro import sentidos
+    calma, preco = sentidos("calma"), sentidos("preco_do_risco")
+    for k in C.INDICADORES:
+        if k in C.LEITURAS["preco_do_risco"]:
+            assert preco[k] == -calma[k]
+        else:
+            assert preco[k] == calma[k]
+
+
+def test_leituras_dao_notas_espelhadas_nos_indicadores_invertidos():
+    from indicadores.termometro import calcular_termometro
+    cal = _dias(1200)
+    rng = np.random.default_rng(1)
+    ind = pd.DataFrame({k: rng.normal(size=len(cal)) for k in C.INDICADORES}, index=cal)
+    a, b = calcular_termometro(ind, "calma"), calcular_termometro(ind, "preco_do_risco")
+    pd.testing.assert_series_equal(a["nota_VJ01"], 100 - b["nota_VJ01"], check_names=False)
+    pd.testing.assert_series_equal(a["nota_JR01"], b["nota_JR01"])

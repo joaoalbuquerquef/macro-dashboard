@@ -103,9 +103,15 @@ def faixa(nota: float) -> str:
     return C.FAIXAS[-1][1]
 
 
-def calcular_termometro(ind: pd.DataFrame) -> pd.DataFrame:
+def sentidos(leitura: str = C.LEITURA_PADRAO) -> dict[str, int]:
+    base = {k: d["sentido"] for k, d in C.INDICADORES.items()}
+    return {**base, **C.LEITURAS[leitura]}
+
+
+def calcular_termometro(ind: pd.DataFrame, leitura: str = C.LEITURA_PADRAO) -> pd.DataFrame:
     """Notas dos indicadores, dos pilares, termômetro e cobertura, por dia útil."""
-    notas = pd.DataFrame({k: nota_percentil(ind[k], d["sentido"]) for k, d in C.INDICADORES.items()})
+    sent = sentidos(leitura)
+    notas = pd.DataFrame({k: nota_percentil(ind[k], sent[k]) for k in C.INDICADORES})
     out = notas.add_prefix("nota_")
     cobertura_total = pd.Series(0.0, index=ind.index)
     pilares = {}

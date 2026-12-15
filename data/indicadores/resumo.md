@@ -37,24 +37,24 @@ Continuar no CDI é a referência (excesso zero, sem perda por marcação).
 
 ## Conferência: o termômetro antecipou o excesso sobre o CDI?
 
-Excesso realizado nos 12 meses seguintes a cada dia (carrego do dia menos o choque que de fato veio), agrupado pela faixa do termômetro no dia. Janelas se sobrepõem: o número que importa é `anos indep.`.
+Excesso realizado pela carteira X nos 12 meses seguintes a cada dia (carrego do dia menos o choque que de fato veio). Correlação de postos (Spearman) entre o termômetro do dia e esse excesso: positiva = o termômetro alto antecedeu ganho sobre o CDI. As janelas se sobrepõem; cada metade tem ~5 anos independentes.
 
-| Carteira | Faixa | Anos indep. | Excesso médio | % positivo | Pior |
+| Leitura | Hoje | todo o histórico | 2014–2019 | 2020 em diante | Anos com sinal a favor |
 |---|---|---|---|---|---|
-| X | muito desfavorável | 0,0 | 1,18 p.p. | 100% | 1,10 p.p. |
-| X | desfavorável | 3,0 | 0,35 p.p. | 61% | -2,05 p.p. |
-| X | neutro | 5,6 | -0,01 p.p. | 51% | -3,45 p.p. |
-| X | favorável | 2,2 | -0,44 p.p. | 35% | -2,85 p.p. |
-| X | muito favorável | 0,0 | — p.p. | —% | — p.p. |
-| 2X | muito desfavorável | 0,0 | 2,37 p.p. | 100% | 2,20 p.p. |
-| 2X | desfavorável | 3,0 | 0,70 p.p. | 61% | -4,10 p.p. |
-| 2X | neutro | 5,6 | -0,02 p.p. | 51% | -6,91 p.p. |
-| 2X | favorável | 2,2 | -0,89 p.p. | 35% | -5,70 p.p. |
-| 2X | muito favorável | 0,0 | — p.p. | —% | — p.p. |
-| 3X | muito desfavorável | 0,0 | 3,55 p.p. | 100% | 3,31 p.p. |
-| 3X | desfavorável | 3,0 | 1,05 p.p. | 61% | -6,15 p.p. |
-| 3X | neutro | 5,6 | -0,03 p.p. | 51% | -10,36 p.p. |
-| 3X | favorável | 2,2 | -1,33 p.p. | 35% | -8,55 p.p. |
-| 3X | muito favorável | 0,0 | — p.p. | —% | — p.p. |
+| calma (metodologia) | 28,6 | -0,22 | -0,01 | -0,34 | 3 de 12 |
+| preço do risco | 70,7 | 0,24 | 0,27 | 0,33 | 10 de 12 |
 
-Correlação de postos (Spearman) entre termômetro e excesso realizado: X -0,22; 2X -0,22; 3X -0,22.
+Excesso da carteira X por faixa do termômetro:
+
+| Leitura | Faixa | Anos indep. | Excesso médio | % positivo | Pior |
+|---|---|---|---|---|---|
+| calma (metodologia) | muito desfavorável | 0,0 | 1,18 p.p. | 100% | 1,10 p.p. |
+| calma (metodologia) | desfavorável | 3,0 | 0,35 p.p. | 61% | -2,05 p.p. |
+| calma (metodologia) | neutro | 5,6 | -0,01 p.p. | 51% | -3,45 p.p. |
+| calma (metodologia) | favorável | 2,2 | -0,44 p.p. | 35% | -2,85 p.p. |
+| preço do risco | desfavorável | 2,3 | -0,39 p.p. | 43% | -3,45 p.p. |
+| preço do risco | neutro | 5,4 | -0,11 p.p. | 45% | -2,79 p.p. |
+| preço do risco | favorável | 3,1 | 0,50 p.p. | 66% | -2,41 p.p. |
+| preço do risco | muito favorável | 0,0 | -0,04 p.p. | 33% | -0,64 p.p. |
+
+As carteiras de exemplo são proporcionais (X, 2X, 3X), então 2X e 3X têm o mesmo sinal e o dobro e o triplo do excesso; as tabelas completas estão em conferencia.csv.

@@ -28,6 +28,17 @@ INDICADORES = {
 # fonte oficial substituta. Fica fora da soma de pesos e aparece como pendente na saída.
 PENDENTES = {"EX03": "Risco país: sem fonte oficial desde 30/07/2024 (EMBI+ Ipeadata inativo)"}
 
+# Leituras do termômetro. "calma" é a da metodologia de 03/12 (mercado calmo e economia forte =
+# favorável). "preco_do_risco" trata estresse como oportunidade: volatilidade alta, câmbio
+# estressado, bolsa em queda e crescimento fraco costumam vir com prêmio alto na curva, que
+# depois paga o carrego. Só os sentidos mudam; pesos e réguas são os mesmos.
+LEITURA_PADRAO = "calma"
+LEITURAS = {
+    "calma": {},
+    "preco_do_risco": {"VJ01": +1, "EX01": +1, "EX02": +1, "AT01": -1, "AT02": -1},
+}
+NOME_LEITURA = {"calma": "calma (metodologia)", "preco_do_risco": "preço do risco"}
+
 PILARES = {
     "JR": dict(peso=0.30, nome="Juros e política monetária"),
     "IN": dict(peso=0.20, nome="Inflação e expectativas"),

@@ -20,6 +20,16 @@ python -m indicadores.grafico     # grava data/indicadores/termometro.html (pág
 | `calcular.py` | junta tudo, grava as saídas e a conferência (termômetro × excesso realizado em 12 meses) |
 | `grafico.py` | página HTML de conferência (não é o painel final) |
 
+## Duas leituras do termômetro
+
+`config.LEITURAS` define quais indicadores mudam de sentido. A leitura **calma** (padrão, a da
+metodologia) trata mercado calmo e economia forte como favoráveis; a de **preço do risco** trata
+volatilidade de juros, câmbio estressado, bolsa em queda e crescimento fraco como oportunidade,
+porque costumam vir com prêmio alto na curva. As duas saem em `notas.csv.gz`
+(`termometro` e `termometro_preco_do_risco`) e o `resumo.md` compara as duas contra o excesso
+realizado, no histórico inteiro, em 2014–2019, de 2020 em diante e ano a ano. O EC01 usa a
+leitura padrão.
+
 ## Regras de dados
 
 - Nenhum buraco é preenchido. Um dado vale do dia em que ficou público até o fim do prazo de

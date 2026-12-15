@@ -27,17 +27,22 @@ def figura(notas: pd.DataFrame, conf: pd.DataFrame) -> go.Figure:
     n = notas.loc[notas["termometro"].first_valid_index():]
     fig = make_subplots(rows=4, cols=1, vertical_spacing=0.07, row_heights=[0.28, 0.28, 0.22, 0.22],
                         subplot_titles=("Termômetro (0–100; maior = mais favorável a sair do CDI)",
-                                        "Notas dos pilares",
+                                        "Notas dos pilares (leitura da metodologia)",
                                         "EC01 da carteira X: % das janelas em que o carrego cobriu a marcação",
-                                        "Conferência: excesso realizado da carteira X nos 12 meses seguintes, por faixa do termômetro"))
+                                        "Conferência: excesso realizado da carteira X nos 12 meses seguintes, por faixa (azul = calma, laranja = preço do risco)"))
     lo = 0
     for teto, nome in C.FAIXAS:
         for r in (1, 2):
             fig.add_hrect(y0=lo, y1=teto, fillcolor=FAIXA_COR[nome], line_width=0, layer="below", row=r, col=1)
         lo = teto
-    fig.add_trace(go.Scatter(x=n.index, y=n["termometro"], name="Termômetro", line=dict(color=SERIES[0], width=2),
-                             customdata=n[["faixa"]], hovertemplate="%{x|%d/%m/%Y}: %{y:.1f} (%{customdata[0]})<extra></extra>"),
-                  row=1, col=1)
+    for i, leitura in enumerate(C.LEITURAS):
+        suf = "" if leitura == C.LEITURA_PADRAO else f"_{leitura}"
+        nome = f"Termômetro: {C.NOME_LEITURA[leitura]}"
+        fig.add_trace(go.Scatter(x=n.index, y=n[f"termometro{suf}"], name=nome,
+                                 line=dict(color=SERIES[i], width=2, dash="solid" if i == 0 else "dot"),
+                                 customdata=n[[f"faixa{suf}"]],
+                                 hovertemplate=f"{C.NOME_LEITURA[leitura]}: %{{y:.1f}} (%{{customdata[0]}})<extra></extra>"),
+                      row=1, col=1)
     for i, (p, d) in enumerate(C.PILARES.items()):
         fig.add_trace(go.Scatter(x=n.index, y=n[f"pilar_{p}"], name=f"{d['nome']} ({int(d['peso'] * 100)}%)",
                                  line=dict(color=SERIES[i], width=1.5),
@@ -49,12 +54,15 @@ def figura(notas: pd.DataFrame, conf: pd.DataFrame) -> go.Figure:
                              line=dict(color=SERIES[1], width=2, dash="dot"),
                              hovertemplate="sem condição: %{y:.0f}<extra></extra>"), row=3, col=1)
     fig.add_hline(y=C.ENCAIXE_MINIMO, line=dict(color=TEXTO2, width=1, dash="dash"), row=3, col=1)
-    c = conf[(conf["carteira"] == "X") & (conf["dias"] > 0)]
-    fig.add_trace(go.Bar(x=c["faixa"], y=c["excesso_medio_pp"], name="Excesso médio (p.p.)", marker_color=SERIES[0],
-                         customdata=c[["anos_indep", "pct_positivo"]],
-                         hovertemplate="%{x}: %{y:.2f} p.p.<br>%{customdata[0]:.1f} anos independentes; "
-                                       "%{customdata[1]:.0f}% positivas<extra></extra>",
-                         showlegend=False), row=4, col=1)
+    for i, leitura in enumerate(C.LEITURAS):
+        c = conf[(conf["leitura"] == leitura) & (conf["carteira"] == "X")]
+        fig.add_trace(go.Bar(x=c["faixa"], y=c["excesso_medio_pp"], name=C.NOME_LEITURA[leitura], marker_color=SERIES[i],
+                             customdata=c[["anos_indep", "pct_positivo"]], showlegend=False,
+                             hovertemplate=f"{C.NOME_LEITURA[leitura]}, " + "%{x}: %{y:.2f} p.p.<br>%{customdata[0]:.1f} "
+                                           "anos independentes; %{customdata[1]:.0f}% positivas<extra></extra>"),
+                      row=4, col=1)
+    fig.update_layout(barmode="group", bargap=0.3, bargroupgap=0.08)
+    fig.update_xaxes(categoryorder="array", categoryarray=[n for _, n in C.FAIXAS], row=4, col=1)
     fig.update_yaxes(range=[0, 100], row=1, col=1)
     fig.update_yaxes(range=[0, 100], row=2, col=1)
     fig.update_yaxes(range=[0, 100], row=3, col=1)
