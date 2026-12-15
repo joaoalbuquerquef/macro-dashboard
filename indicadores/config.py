@@ -1,7 +1,7 @@
 """
 Parâmetros do termômetro macro e do encaixe das carteiras.
 
-Tudo o que é escolha de método (pesos, janelas, réguas, carteiras de exemplo) fica aqui,
+Tudo o que é escolha de método (pesos, janelas, réguas, carteiras provisórias) fica aqui,
 para que mudar um peso não exija mexer no cálculo. Os valores são a proposta da
 metodologia de 03/12/2026 e devem ser calibrados com o histórico.
 """
@@ -84,15 +84,36 @@ JANELAS_MINIMAS = 756            # 3 anos de inícios dentro da faixa
 ENCAIXE_MINIMO = 50              # EC01 acima disso para "cenário favorece"
 TERMOMETRO_MINIMO = 40           # termômetro acima disso (pelo menos neutro)
 
-# Carteiras DE EXEMPLO (hipótese), até chegar a composição real da fase I7.
-# Cada carteira é CDI + prefixado de ~3 anos + IPCA+ de ~5 anos, sem crédito privado
-# (por isso o fator spread fica zerado). Os pesos crescem em proporção 1:2:3 para que a
-# perda num choque de juros siga o orçamento X, 2X, 3X.
-DURATION_PRE = 3.0 / 1.14     # duration modificada aproximada de um zero de 3 anos a ~14%
-DURATION_REAL = 5.0 / 1.07    # idem, zero real de 5 anos a ~7%
-CHOQUE_ORCAMENTO_PP = 2.0     # orçamento = perda num choque paralelo de +2 p.p. em pré e real
+# Orçamento de risco (Novos investimentos, resposta de 15/12/2026; PROPOSTA, a gerência decide):
+# X = perda de 1% do valor realocado num choque fixo de +200 pb, paralelo, em pré e real juntos.
+X_PCT = 1.0
+CHOQUE_ORCAMENTO_PP = 2.0
+# Duration modificada dos títulos de referência (mesma resposta, curva ANBIMA de 11/12/2026):
+# LTN jan/2030 (pré ~3 anos) e NTN-B mai/2031 (real ~4,4 anos, com cupom).
+DURATION_PRE = 2.65
+DURATION_REAL = 3.62
+
+# Carteiras PROVISÓRIAS: não são as da I7, que ainda não existem. Mesma estrutura dos exemplos
+# anteriores (CDI + pré ~3 anos + IPCA+ ~5 anos, proporção 3:2, sem crédito), com pesos
+# recalibrados pelo Novos investimentos para a perda no choque caber em X, 2X e 3X.
+ESTADO_CARTEIRAS = "provisório, calibrado pelo orçamento, não é a I7"
 CARTEIRAS = {
-    "X":  dict(pre=0.15, real=0.10),
-    "2X": dict(pre=0.30, real=0.20),
-    "3X": dict(pre=0.45, real=0.30),
+    "X":  dict(pre=0.10, real=0.07, multiplo=1),
+    "2X": dict(pre=0.20, real=0.14, multiplo=2),
+    "3X": dict(pre=0.30, real=0.21, multiplo=3),
 }
+# Exemplos usados até 15/12/2026, mantidos só para mostrar quanto passavam do orçamento.
+EXEMPLOS_ANTERIORES = {
+    "X (exemplo 15/10)":  dict(pre=0.15, real=0.10, multiplo=1),
+    "2X (exemplo 30/20)": dict(pre=0.30, real=0.20, multiplo=2),
+    "3X (exemplo 45/30)": dict(pre=0.45, real=0.30, multiplo=3),
+}
+
+# Crédito bancário AAA pós-fixado (CDB / LF sênior): sem marcação por juros; risco por evento.
+# Tudo HIPÓTESE do Novos investimentos (sem cotação nem fonte externa). Não há série oficial de
+# spread bancário, então não há janela histórica: só a conta esperada.
+CREDITO_BANCARIO = dict(
+    spread_pp=0.50,   # LF sênior AAA a CDI + 0,40 a 0,60% a.a. (ponto médio)
+    pd_pct=0.10,      # probabilidade anual de default, AAA
+    lgd_pct=60.0,     # perda dado o default
+)

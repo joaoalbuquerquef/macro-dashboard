@@ -82,7 +82,7 @@ def pagina(notas: pd.DataFrame, conf: pd.DataFrame, resumo_md: str, cdn: bool = 
 <style>body{{font-family:system-ui,sans-serif;color:{TEXTO};max-width:1100px;margin:24px auto;padding:0 16px}}
 pre{{white-space:pre-wrap;font-size:13px;background:#f7f7f7;padding:12px;border-radius:6px}}</style></head><body>
 <h1>Termômetro macro: histórico das notas (protótipo)</h1>
-<p>Carteiras X, 2X e 3X são <b>exemplos hipotéticos</b> até chegar a composição real. Risco país (EX03) sem fonte oficial.</p>
+<p>Carteiras X, 2X e 3X são <b>provisórias</b> (calibradas pelo orçamento de X = 1% em +200 pb; não são as da I7). Risco país (EX03) sem fonte oficial.</p>
 {corpo}
 <h2>Resumo e tabelas</h2><pre>{html.escape(resumo_md)}</pre></body></html>"""
 

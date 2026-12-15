@@ -7,7 +7,7 @@ teria ganhado sobre o CDI se os juros pré e real se mexessem como naquela janel
 
     E_k,j = (t_k − CDI esperado 12m)  −  D̄_pre,k · Δy_pre,j  −  D̄_real,k · Δy_real,j  −  D̄_spr,k · Δs_j
 
-As carteiras de exemplo não têm crédito privado, então o termo de spread é zero (e não há
+As carteiras provisórias não têm crédito privado, então o termo de spread é zero (e não há
 série oficial de spread). Só contam as janelas cujo termômetro no início estava perto do de
 hoje (±10, abrindo para ±15 e ±20 se faltar janela); a versão sem condição sai ao lado.
 """
@@ -20,15 +20,23 @@ import pandas as pd
 from . import config as C
 
 
-def exposicoes() -> pd.DataFrame:
-    """Carrego e duration média por fator de cada carteira de exemplo."""
+def exposicoes(carteiras: dict | None = None) -> pd.DataFrame:
+    """Duration média por fator, perda no choque do orçamento e consumo do orçamento (em X)."""
     linhas = {}
-    for k, w in C.CARTEIRAS.items():
-        d_pre = w["pre"] * (C.DURATION_PRE - 0.5)
-        d_real = w["real"] * (C.DURATION_REAL - 0.5)
-        orcamento = (w["pre"] * C.DURATION_PRE + w["real"] * C.DURATION_REAL) * C.CHOQUE_ORCAMENTO_PP
-        linhas[k] = dict(peso_pre=w["pre"], peso_real=w["real"], d_pre=d_pre, d_real=d_real, orcamento=orcamento)
+    for k, w in (carteiras or C.CARTEIRAS).items():
+        perda_choque = (w["pre"] * C.DURATION_PRE + w["real"] * C.DURATION_REAL) * C.CHOQUE_ORCAMENTO_PP
+        linhas[k] = dict(peso_pre=w["pre"], peso_real=w["real"], peso_cdi=1 - w["pre"] - w["real"],
+                         d_pre=w["pre"] * (C.DURATION_PRE - 0.5), d_real=w["real"] * (C.DURATION_REAL - 0.5),
+                         perda_choque=perda_choque, orcamento=w["multiplo"] * C.X_PCT,
+                         consumo_x=perda_choque / C.X_PCT)
     return pd.DataFrame(linhas).T
+
+
+def credito_bancario() -> dict:
+    """Retorno a mais esperado do crédito bancário AAA pós: spread menos perda esperada (p.p. a.a.)."""
+    c = C.CREDITO_BANCARIO
+    perda_esperada = c["pd_pct"] / 100 * c["lgd_pct"]
+    return dict(spread=c["spread_pp"], perda_esperada=perda_esperada, excesso=c["spread_pp"] - perda_esperada)
 
 
 def carrego(aux: pd.DataFrame, k: str) -> pd.Series:

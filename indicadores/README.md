@@ -46,7 +46,10 @@ leitura padrão.
   real de 5 anos desde 2010, então o termômetro começa em 2014.
 - **CDI esperado**: usa as medianas Focus de fim de ano; o Focus por reunião do Copom ainda não
   está na base macro.
-- **Carteiras X, 2X, 3X são exemplos** (CDI + pré 3 anos + IPCA+ 5 anos, sem crédito). Como são
-  proporcionais, têm o mesmo EC01; com a composição real elas vão diferir.
+- **Carteiras X, 2X, 3X são provisórias** (CDI + pré 3 anos + IPCA+ 5 anos, 10/7, 20/14 e 30/21),
+  calibradas pelo Novos investimentos para caber no orçamento proposto (X = 1% em +200 pb), mas
+  não são as da fase I7, que ainda não existem. Como são proporcionais, têm o mesmo EC01.
+- **Crédito bancário AAA pós** entra só como conta esperada (spread − PD × perda), com parâmetros
+  hipotéticos: sem série oficial de spread bancário, não há janela histórica.
 - O excesso realizado da conferência é aproximado (carrego − duration × choque; sem convexidade
   nem roll-down).
