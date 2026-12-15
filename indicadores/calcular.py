@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .encaixe import calcular_encaixe, exposicoes
+from .encaixe import calcular_encaixe, credito_bancario, exposicoes
 from .insumos import BASE_PADRAO, ler_base
 from .termometro import calcular_indicadores, calcular_termometro, faixa
 
@@ -107,7 +107,16 @@ def resumo(notas: pd.DataFrame, conf: pd.DataFrame) -> str:
     for k, txt in C.PENDENTES.items():
         L.append(f"| {k} | pendente | {txt} |")
     exp = exposicoes()
-    L += ["", "## Encaixe das carteiras de exemplo (hipótese)", "",
+    L += ["", f"## Encaixe das carteiras ({C.ESTADO_CARTEIRAS})", "",
+          f"Orçamento: X = perda de {_fmt(C.X_PCT, 0)}% num choque paralelo de +{_fmt(100 * C.CHOQUE_ORCAMENTO_PP, 0)} pb em pré e real "
+          "(proposta do Novos investimentos; a gerência decide).", "",
+          "| Carteira | CDI | Pré ~3a | IPCA+ ~5a | Perda no choque | Consumo do orçamento |", "|---|---|---|---|---|---|"]
+    for k, e in exp.iterrows():
+        L.append(f"| {k} | {_fmt(100 * e['peso_cdi'], 0)}% | {_fmt(100 * e['peso_pre'], 0)}% | {_fmt(100 * e['peso_real'], 0)}% | "
+                 f"−{_fmt(e['perda_choque'], 2)}% | {_fmt(e['consumo_x'], 1)}X |")
+    ant = exposicoes(C.EXEMPLOS_ANTERIORES)
+    L += ["", "Os exemplos usados até 15/12 passavam do orçamento: "
+          + "; ".join(f"{k} consumia {_fmt(e['consumo_x'], 1)}X" for k, e in ant.iterrows()) + ".", "",
           "| Carteira | Retorno a mais esperado | EC01 condicionado | EC01 sem condição | Perda média | Pior caso | Orçamento | Janelas indep. | Faixa | Cenário favorece? |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for k in C.CARTEIRAS:
@@ -117,7 +126,14 @@ def resumo(notas: pd.DataFrame, conf: pd.DataFrame) -> str:
                  f"{_fmt(r[f'janelas_indep_{k}'])} | ±{_fmt(r[f'faixa_usada_{k}'], 0)} | "
                  f"{'—' if pd.isna(fav) else ('sim' if fav else 'não')} |")
     comp = comparar_leituras(notas)
-    L += ["", "Continuar no CDI é a referência (excesso zero, sem perda por marcação).", "",
+    cb = credito_bancario()
+    L += ["", f"**Crédito bancário AAA pós (CDB / LF sênior; hipótese):** retorno a mais esperado de "
+          f"{_fmt(cb['excesso'], 2)} p.p. a.a. (spread de CDI + {_fmt(cb['spread'], 2)} menos perda esperada de "
+          f"{_fmt(cb['perda_esperada'], 2)} p.p.: PD {_fmt(C.CREDITO_BANCARIO['pd_pct'], 2)}% × perda {_fmt(C.CREDITO_BANCARIO['lgd_pct'], 0)}%). "
+          "Não consome o orçamento de juros. Não tem EC01 nem pior caso histórico: não há série oficial de spread "
+          "bancário nem histórico de default para montar as janelas. Pode ocupar parte do CDI de qualquer carteira, "
+          "dentro do limite de 50% em bancos privados.", "",
+          "Continuar no CDI é a referência (excesso zero, sem perda por marcação).", "",
           "## Conferência: o termômetro antecipou o excesso sobre o CDI?", "",
           "Excesso realizado pela carteira X nos 12 meses seguintes a cada dia (carrego do dia menos o choque que "
           "de fato veio). Correlação de postos (Spearman) entre o termômetro do dia e esse excesso: positiva = o "
@@ -132,7 +148,7 @@ def resumo(notas: pd.DataFrame, conf: pd.DataFrame) -> str:
     for _, x in conf[(conf["carteira"] == "X") & (conf["dias"] > 0)].iterrows():
         L.append(f"| {C.NOME_LEITURA[x['leitura']]} | {x['faixa']} | {_fmt(x['anos_indep'])} | "
                  f"{_fmt(x['excesso_medio_pp'], 2)} p.p. | {_fmt(x['pct_positivo'], 0)}% | {_fmt(x['pior_pp'], 2)} p.p. |")
-    L += ["", "As carteiras de exemplo são proporcionais (X, 2X, 3X), então 2X e 3X têm o mesmo sinal e o dobro e "
+    L += ["", "As carteiras provisórias são proporcionais (X, 2X, 3X), então 2X e 3X têm o mesmo sinal e o dobro e "
           "o triplo do excesso; as tabelas completas estão em conferencia.csv."]
     return "\n".join(L) + "\n"
 

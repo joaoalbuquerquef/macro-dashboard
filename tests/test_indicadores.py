@@ -138,3 +138,20 @@ def test_leituras_dao_notas_espelhadas_nos_indicadores_invertidos():
     a, b = calcular_termometro(ind, "calma"), calcular_termometro(ind, "preco_do_risco")
     pd.testing.assert_series_equal(a["nota_VJ01"], 100 - b["nota_VJ01"], check_names=False)
     pd.testing.assert_series_equal(a["nota_JR01"], b["nota_JR01"])
+
+
+def test_carteiras_provisorias_cabem_no_orcamento_e_exemplos_antigos_nao():
+    exp = exposicoes()
+    for k, e in exp.iterrows():
+        assert e["orcamento"] == C.CARTEIRAS[k]["multiplo"] * C.X_PCT
+        assert e["consumo_x"] == pytest.approx(C.CARTEIRAS[k]["multiplo"], rel=0.06)
+        assert e["peso_cdi"] + e["peso_pre"] + e["peso_real"] == pytest.approx(1)
+    ant = exposicoes(C.EXEMPLOS_ANTERIORES)
+    assert (ant["consumo_x"] > ant["orcamento"] / C.X_PCT).all()
+
+
+def test_credito_bancario_desconta_perda_esperada():
+    from indicadores.encaixe import credito_bancario
+    cb = credito_bancario()
+    assert cb["perda_esperada"] == pytest.approx(C.CREDITO_BANCARIO["pd_pct"] / 100 * C.CREDITO_BANCARIO["lgd_pct"])
+    assert cb["excesso"] == pytest.approx(cb["spread"] - cb["perda_esperada"])
