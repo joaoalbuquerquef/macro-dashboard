@@ -117,13 +117,14 @@ def resumo(notas: pd.DataFrame, conf: pd.DataFrame) -> str:
     hist = choque_historico(notas)
     if hist["perda"].notna().any():
         L += ["", f"**Teste extra, choque histórico** (proposta do Novos investimentos; precisa do João): pior janela de 12 meses "
-              f"desde {pd.Timestamp(C.CHOQUE_HISTORICO_DESDE):%Y}, com a alta de pré e real que de fato veio. Leitura proposta: até "
-              f"{_fmt(C.CHOQUE_HISTORICO_LIMITE_X, 0)}X passa; acima, alerta.", "",
-              "| Carteira | Janela iniciada em | Alta do pré 3a | Alta do real 5a | Perda | Consumo do orçamento | Teste |",
-              "|---|---|---|---|---|---|---|"]
+              f"desde {pd.Timestamp(C.CHOQUE_HISTORICO_DESDE):%Y}, com a alta de pré e real que de fato veio. Leitura proposta: passa se a "
+              f"perda for até {_fmt(C.CHOQUE_HISTORICO_LIMITE_VEZES, 0)} vezes o orçamento da própria carteira; acima, alerta.", "",
+              "| Carteira | Janela iniciada em | Alta do pré 3a | Alta do real 5a | Perda | Em X | Vezes o próprio orçamento | Teste |",
+              "|---|---|---|---|---|---|---|---|"]
         for k, h in hist.iterrows():
             L.append(f"| {k} | {h['inicio']:%d/%m/%Y} | {_fmt(100 * h['alta_pre'], 0)} pb | {_fmt(100 * h['alta_real'], 0)} pb | "
-                     f"−{_fmt(h['perda'], 2)}% | {_fmt(h['consumo_x'], 1)}X | {'passa' if h['passa'] else 'alerta'} |")
+                     f"−{_fmt(h['perda'], 2)}% | {_fmt(h['consumo_x'], 1)}X | {_fmt(h['vezes_orcamento'], 1)} | "
+                     f"{'passa' if h['passa'] else 'alerta'} |")
     ant = exposicoes(C.EXEMPLOS_ANTERIORES)
     L += ["", "Os exemplos usados até 15/12 passavam do orçamento: "
           + "; ".join(f"{k} consumia {_fmt(e['consumo_x'], 1)}X" for k, e in ant.iterrows()) + ".", "",
