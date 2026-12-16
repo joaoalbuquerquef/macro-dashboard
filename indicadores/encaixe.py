@@ -32,6 +32,30 @@ def exposicoes(carteiras: dict | None = None) -> pd.DataFrame:
     return pd.DataFrame(linhas).T
 
 
+def choque_historico(aux: pd.DataFrame, carteiras: dict | None = None) -> pd.DataFrame:
+    """Teste extra: perda de cada carteira na pior janela histórica de 12 meses, em múltiplos de X.
+
+    Usa a mesma conta do choque do orçamento (peso × duration × alta de juros), mas com a alta
+    de pré e de real que de fato veio em cada janela de 12 meses iniciada desde
+    C.CHOQUE_HISTORICO_DESDE. A pior janela é a que dá a maior perda para a carteira (como todas
+    têm a mesma proporção pré/real, é a mesma janela para todas). Sem carrego: é um teste de
+    estresse da marcação, comparável ao +200 pb.
+    """
+    dy = choques(aux).loc[C.CHOQUE_HISTORICO_DESDE:].dropna()
+    linhas = {}
+    for k, w in (carteiras or C.CARTEIRAS).items():
+        perda = w["pre"] * C.DURATION_PRE * dy["pre"] + w["real"] * C.DURATION_REAL * dy["real"]
+        if perda.empty:
+            linhas[k] = dict(inicio=pd.NaT, alta_pre=np.nan, alta_real=np.nan, perda=np.nan,
+                             consumo_x=np.nan, passa=np.nan)
+            continue
+        t = perda.idxmax()
+        consumo = perda[t] / C.X_PCT
+        linhas[k] = dict(inicio=t, alta_pre=dy.at[t, "pre"], alta_real=dy.at[t, "real"], perda=perda[t],
+                         consumo_x=consumo, passa=float(consumo <= C.CHOQUE_HISTORICO_LIMITE_X))
+    return pd.DataFrame(linhas).T
+
+
 def credito_bancario() -> dict:
     """Retorno a mais esperado do crédito bancário AAA pós: spread menos perda esperada (p.p. a.a.)."""
     c = C.CREDITO_BANCARIO
