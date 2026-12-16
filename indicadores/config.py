@@ -104,9 +104,10 @@ CARTEIRAS = {
 }
 # Choque histórico (Novos investimentos, novidade de 15/12/2026; PROPOSTA, precisa do João):
 # teste complementar ao +200 pb, sem trocar a régua. Pior janela de 12 meses desde 2014, com pré e
-# real na mesma janela; leitura proposta: até 2X passa, acima é alerta.
+# real na mesma janela. Limite RELATIVO (esclarecido pelo Novos investimentos em 16/12/2026): a
+# carteira passa se a perda for no máximo 2 vezes o próprio orçamento (X: 2%, 2X: 4%, 3X: 6%).
 CHOQUE_HISTORICO_DESDE = "2014-01-01"
-CHOQUE_HISTORICO_LIMITE_X = 2.0
+CHOQUE_HISTORICO_LIMITE_VEZES = 2.0
 
 # Exemplos usados até 15/12/2026, mantidos só para mostrar quanto passavam do orçamento.
 EXEMPLOS_ANTERIORES = {

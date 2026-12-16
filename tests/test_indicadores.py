@@ -170,4 +170,6 @@ def test_choque_historico_pega_a_pior_janela_e_mede_em_x():
     esperado = 0.10 * C.DURATION_PRE * 3.0
     assert abs(r.loc["X", "perda"] - esperado) < 1e-9
     assert abs(r.loc["2X", "consumo_x"] - 2 * esperado / C.X_PCT) < 1e-9
-    assert r.loc["X", "passa"] == float(esperado <= C.CHOQUE_HISTORICO_LIMITE_X)
+    # limite relativo: a carteira 2X tem o dobro da perda e o dobro do orçamento
+    assert abs(r.loc["2X", "vezes_orcamento"] - r.loc["X", "vezes_orcamento"]) < 1e-9
+    assert r.loc["X", "passa"] == float(esperado / C.X_PCT <= C.CHOQUE_HISTORICO_LIMITE_VEZES)

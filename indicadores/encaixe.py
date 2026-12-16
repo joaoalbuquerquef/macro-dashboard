@@ -47,12 +47,14 @@ def choque_historico(aux: pd.DataFrame, carteiras: dict | None = None) -> pd.Dat
         perda = w["pre"] * C.DURATION_PRE * dy["pre"] + w["real"] * C.DURATION_REAL * dy["real"]
         if perda.empty:
             linhas[k] = dict(inicio=pd.NaT, alta_pre=np.nan, alta_real=np.nan, perda=np.nan,
-                             consumo_x=np.nan, passa=np.nan)
+                             consumo_x=np.nan, vezes_orcamento=np.nan, passa=np.nan)
             continue
         t = perda.idxmax()
         consumo = perda[t] / C.X_PCT
+        vezes = consumo / w["multiplo"]  # limite relativo: vezes o orçamento da própria carteira
         linhas[k] = dict(inicio=t, alta_pre=dy.at[t, "pre"], alta_real=dy.at[t, "real"], perda=perda[t],
-                         consumo_x=consumo, passa=float(consumo <= C.CHOQUE_HISTORICO_LIMITE_X))
+                         consumo_x=consumo, vezes_orcamento=vezes,
+                         passa=float(vezes <= C.CHOQUE_HISTORICO_LIMITE_VEZES))
     return pd.DataFrame(linhas).T
 
 
