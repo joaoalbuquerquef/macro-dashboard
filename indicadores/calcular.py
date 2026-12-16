@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .encaixe import calcular_encaixe, credito_bancario, exposicoes
+from .encaixe import calcular_encaixe, choque_historico, credito_bancario, exposicoes
 from .insumos import BASE_PADRAO, ler_base
 from .termometro import calcular_indicadores, calcular_termometro, faixa
 
@@ -114,6 +114,16 @@ def resumo(notas: pd.DataFrame, conf: pd.DataFrame) -> str:
     for k, e in exp.iterrows():
         L.append(f"| {k} | {_fmt(100 * e['peso_cdi'], 0)}% | {_fmt(100 * e['peso_pre'], 0)}% | {_fmt(100 * e['peso_real'], 0)}% | "
                  f"−{_fmt(e['perda_choque'], 2)}% | {_fmt(e['consumo_x'], 1)}X |")
+    hist = choque_historico(notas)
+    if hist["perda"].notna().any():
+        L += ["", f"**Teste extra, choque histórico** (proposta do Novos investimentos; precisa do João): pior janela de 12 meses "
+              f"desde {pd.Timestamp(C.CHOQUE_HISTORICO_DESDE):%Y}, com a alta de pré e real que de fato veio. Leitura proposta: até "
+              f"{_fmt(C.CHOQUE_HISTORICO_LIMITE_X, 0)}X passa; acima, alerta.", "",
+              "| Carteira | Janela iniciada em | Alta do pré 3a | Alta do real 5a | Perda | Consumo do orçamento | Teste |",
+              "|---|---|---|---|---|---|---|"]
+        for k, h in hist.iterrows():
+            L.append(f"| {k} | {h['inicio']:%d/%m/%Y} | {_fmt(100 * h['alta_pre'], 0)} pb | {_fmt(100 * h['alta_real'], 0)} pb | "
+                     f"−{_fmt(h['perda'], 2)}% | {_fmt(h['consumo_x'], 1)}X | {'passa' if h['passa'] else 'alerta'} |")
     ant = exposicoes(C.EXEMPLOS_ANTERIORES)
     L += ["", "Os exemplos usados até 15/12 passavam do orçamento: "
           + "; ".join(f"{k} consumia {_fmt(e['consumo_x'], 1)}X" for k, e in ant.iterrows()) + ".", "",

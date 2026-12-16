@@ -155,3 +155,19 @@ def test_credito_bancario_desconta_perda_esperada():
     cb = credito_bancario()
     assert cb["perda_esperada"] == pytest.approx(C.CREDITO_BANCARIO["pd_pct"] / 100 * C.CREDITO_BANCARIO["lgd_pct"])
     assert cb["excesso"] == pytest.approx(cb["spread"] - cb["perda_esperada"])
+
+
+def test_choque_historico_pega_a_pior_janela_e_mede_em_x():
+    from indicadores.encaixe import choque_historico
+    h = C.HORIZONTE_DU
+    datas = pd.bdate_range("2014-01-01", periods=3 * h)
+    pre = np.r_[np.full(h, 10.0), np.linspace(10.0, 13.0, h), np.full(h, 13.0)]
+    real = np.full(3 * h, 5.0)
+    aux = pd.DataFrame({"pre_3a": pre, "real_5a": real}, index=datas)
+    r = choque_historico(aux)
+    # pior janela: a que pega a alta inteira de 3 p.p. no pré
+    assert abs(r.loc["X", "alta_pre"] - 3.0) < 1e-9
+    esperado = 0.10 * C.DURATION_PRE * 3.0
+    assert abs(r.loc["X", "perda"] - esperado) < 1e-9
+    assert abs(r.loc["2X", "consumo_x"] - 2 * esperado / C.X_PCT) < 1e-9
+    assert r.loc["X", "passa"] == float(esperado <= C.CHOQUE_HISTORICO_LIMITE_X)
